@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import { useWallet } from "@solana/wallet-adapter-react";
+import { useWalletModal } from "@solana/wallet-adapter-react-ui";
 import {
   Activity,
   AlertTriangle,
@@ -10,12 +12,15 @@ import {
   Cpu,
   ExternalLink,
   Loader2,
+  LogOut,
   Radar,
   Search,
   ShieldAlert,
   Sparkles,
   Terminal,
+  Wallet,
 } from "lucide-react";
+import { SeekerConnectWalletName } from "./SolanaWalletProvider";
 import type { MarketSnapshot, WalletHolding } from "@/lib/coingecko";
 import type { MorningBrief } from "@/lib/briefAgent";
 import type { ResolvedIdentity } from "@/lib/solanaIdentity";
@@ -55,6 +60,20 @@ function fmtPct(v: number | null | undefined): string {
 }
 
 export function BriefDashboard() {
+  const {
+    wallets,
+    wallet,
+    select,
+    connect,
+    disconnect,
+    publicKey,
+    connected,
+    connecting,
+  } = useWallet();
+  const { setVisible: setWalletModalVisible } = useWalletModal();
+  const pendingSeekerConnectRef = useRef(false);
+  const lastConnectedAddrRef = useRef<string | null>(null);
+
   const [walletInput, setWalletInput] = useState(SAMPLE_WALLETS[0].address);
   const [showApi, setShowApi] = useState(true);
   const [loading, setLoading] = useState(false);
@@ -102,6 +121,49 @@ export function BriefDashboard() {
     autoLoadedRef.current = true;
     void runBrief(SAMPLE_WALLETS[0].address);
   }, []);
+
+  // Complete 1-tap Seeker Connect once selected on Android/Seeker devices.
+  useEffect(() => {
+    if (
+      pendingSeekerConnectRef.current &&
+      wallet?.adapter.name === SeekerConnectWalletName
+    ) {
+      pendingSeekerConnectRef.current = false;
+      void connect().catch(() => {});
+    }
+  }, [wallet, connect]);
+
+  // When a Solana wallet connects, immediately scan that wallet (read-only).
+  useEffect(() => {
+    if (connected && publicKey) {
+      const addr = publicKey.toBase58();
+      if (lastConnectedAddrRef.current !== addr) {
+        lastConnectedAddrRef.current = addr;
+        setWalletInput(addr);
+        void runBrief(addr);
+      }
+    } else if (!connected) {
+      lastConnectedAddrRef.current = null;
+    }
+  }, [connected, publicKey]);
+
+  function handleConnectWallet() {
+    const seekerWallet = wallets.find(
+      (w) => w.adapter.name === SeekerConnectWalletName
+    );
+    const isAndroid =
+      typeof navigator !== "undefined" && /android/i.test(navigator.userAgent);
+    if (seekerWallet && isAndroid) {
+      if (wallet?.adapter.name === SeekerConnectWalletName) {
+        void connect().catch(() => {});
+      } else {
+        pendingSeekerConnectRef.current = true;
+        select(seekerWallet.adapter.name);
+      }
+      return;
+    }
+    setWalletModalVisible(true);
+  }
 
   async function handleAuditToken(holding: WalletHolding) {
     setSelectedHolding(holding);
@@ -173,6 +235,45 @@ export function BriefDashboard() {
               <Cpu className="h-3.5 w-3.5" />
               Show API
             </button>
+
+            {connected && publicKey ? (
+              <div className="flex items-center border border-[#14F195]/50 bg-[#0D0E10]">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const addr = publicKey.toBase58();
+                    setWalletInput(addr);
+                    void runBrief(addr);
+                  }}
+                  className="flex items-center gap-1.5 px-2.5 py-1 font-mono-num text-[11px] text-[#14F195] hover:bg-[#14F195]/10"
+                >
+                  <Wallet className="h-3.5 w-3.5" />
+                  {publicKey.toBase58().slice(0, 4)}…{publicKey.toBase58().slice(-4)}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void disconnect()}
+                  title="Disconnect wallet"
+                  className="border-l border-[#26292E] px-2 py-1 text-[#9CA3AF] hover:text-white"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                disabled={connecting}
+                onClick={handleConnectWallet}
+                className="flex items-center gap-1.5 border border-[#14F195] bg-[#14F195] px-3 py-1 font-mono-num text-[11px] font-semibold uppercase tracking-wider text-[#0D0E10] transition hover:bg-[#2ef5a3] disabled:opacity-60"
+              >
+                {connecting ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Wallet className="h-3.5 w-3.5" />
+                )}
+                Connect Wallet
+              </button>
+            )}
           </div>
         </div>
       </header>
