@@ -459,19 +459,29 @@ export function BriefDashboard() {
 
                   <div className="p-3">
                     <div className="font-mono-num text-[10px] uppercase tracking-wider text-[#9CA3AF]">
-                      Liquidity Flags
+                      Wallet Health Score
                     </div>
-                    <div
-                      className={`mt-1 font-mono-num text-lg font-semibold ${
-                        data.snapshot.riskHoldingsCount > 0
-                          ? "text-[#F59E0B]"
-                          : "text-[#14F195]"
-                      }`}
-                    >
-                      {data.snapshot.riskHoldingsCount}
+                    <div className="mt-1 flex items-baseline gap-2">
+                      <span
+                        className={`font-mono-num text-lg font-semibold ${
+                          data.snapshot.health.score >= 80
+                            ? "text-[#14F195]"
+                            : data.snapshot.health.score >= 60
+                            ? "text-[#60A5FA]"
+                            : data.snapshot.health.score >= 40
+                            ? "text-[#F59E0B]"
+                            : "text-[#EF4444]"
+                        }`}
+                      >
+                        {data.snapshot.health.score}/100
+                      </span>
+                      <span className="font-mono-num text-[10px] uppercase text-[#9CA3AF]">
+                        {data.snapshot.health.grade}
+                      </span>
                     </div>
-                    <div className="font-mono-num text-[11px] text-[#6B7280]">
-                      pools &lt; $5K
+                    <div className="truncate font-mono-num text-[11px] text-[#6B7280]">
+                      {data.snapshot.health.factors[0] ||
+                        `${data.snapshot.riskHoldingsCount} thin pools`}
                     </div>
                   </div>
                 </div>
@@ -613,7 +623,8 @@ export function BriefDashboard() {
                 </div>
               </section>
 
-              {/* Solana Long-Tail DEX Pools */}
+              {/* Solana Long-Tail DEX Pools + Tokenized Stocks RWA */}
+              <div className="space-y-6">
               <section className="border border-[#26292E] bg-[#141619]">
                 <div className="flex items-center justify-between border-b border-[#26292E] px-4 py-2.5">
                   <span className="inline-flex items-center gap-1.5 font-mono-num text-[11px] uppercase tracking-wider text-[#F3F4F6]">
@@ -651,6 +662,53 @@ export function BriefDashboard() {
                   </div>
                 )}
               </section>
+
+              {/* Tokenized Stocks & RWA Pulse */}
+              {data.snapshot.tokenizedStocks.length > 0 && (
+                <section className="border border-[#26292E] bg-[#141619]">
+                  <div className="flex items-center justify-between border-b border-[#26292E] px-4 py-2.5">
+                    <span className="font-mono-num text-[11px] uppercase tracking-wider text-[#F3F4F6]">
+                      Tokenized Stocks &amp; RWA
+                    </span>
+                    <span className="border border-[#14F195]/40 bg-[#14F195]/10 px-1.5 py-0.5 font-mono-num text-[10px] text-[#14F195]">
+                      LONG TAIL
+                    </span>
+                  </div>
+                  <div className="divide-y divide-[#26292E]">
+                    {data.snapshot.tokenizedStocks.map((stock) => (
+                      <div key={stock.id} className="p-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="truncate text-xs font-semibold text-[#F3F4F6]">
+                            {stock.symbol}{" "}
+                            <span className="font-normal text-[#9CA3AF]">
+                              · {stock.name.replace(/\s*\(.*?\)\s*/g, "")}
+                            </span>
+                          </span>
+                          <span
+                            className={`shrink-0 font-mono-num text-xs ${
+                              (stock.change24hPct ?? 0) >= 0
+                                ? "text-[#14F195]"
+                                : "text-[#EF4444]"
+                            }`}
+                          >
+                            {fmtPct(stock.change24hPct)}
+                          </span>
+                        </div>
+                        <div className="mt-1 flex items-center justify-between font-mono-num text-[11px] text-[#9CA3AF]">
+                          <span>{fmtUsd(stock.priceUsd)}</span>
+                          <span>MCap: {fmtUsd(stock.marketCapUsd)}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  {showApi && (
+                    <div className="border-t border-[#26292E] bg-[#0D0E10] px-3 py-2 font-mono-num text-[10px] text-[#14F195]">
+                      GET /coins/markets?category=tokenized-stock
+                    </div>
+                  )}
+                </section>
+              )}
+              </div>
             </div>
 
             {/* News & CoinGecko Insights */}

@@ -90,6 +90,22 @@ export interface SolanaTrendingPool {
   fdvUsd: number | null;
 }
 
+export interface TokenizedStockItem {
+  id: string;
+  symbol: string;
+  name: string;
+  priceUsd: number;
+  change24hPct: number | null;
+  marketCapUsd: number | null;
+  matchesWallet: boolean;
+}
+
+export interface WalletHealthScore {
+  score: number;
+  grade: "Strong" | "Balanced" | "Elevated Risk" | "High Risk";
+  factors: string[];
+}
+
 export interface MarketSnapshot {
   walletAddress: string;
   totalValueUsd: number;
@@ -100,6 +116,7 @@ export interface MarketSnapshot {
   stakedSolUsd: number;
   stakeAccountsCount: number;
   riskHoldingsCount: number;
+  health: WalletHealthScore;
   holdings: WalletHolding[];
   pnl: WalletPnlSummary;
   news: NewsItem[];
@@ -107,6 +124,7 @@ export interface MarketSnapshot {
   trending: TrendingCoin[];
   movers: TopMover[];
   solanaTrendingPools: SolanaTrendingPool[];
+  tokenizedStocks: TokenizedStockItem[];
   traces: ApiTrace[];
   fetchedAt: string;
 }
@@ -328,6 +346,15 @@ interface RawTrendingPoolsResponse {
   }>;
 }
 
+interface RawTokenizedStock {
+  id?: string;
+  symbol?: string;
+  name?: string;
+  current_price?: number;
+  price_change_percentage_24h?: number | null;
+  market_cap?: number | null;
+}
+
 export async function gatherMarketSnapshot(
   walletAddress: string
 ): Promise<MarketSnapshot> {
@@ -348,6 +375,7 @@ export async function gatherMarketSnapshot(
     rawTrending,
     rawMovers,
     rawSolPools,
+    rawTokenizedStocks,
     nativeStake,
   ] = await Promise.all([
     fetchCg<RawBalancesResponse>(
@@ -396,6 +424,13 @@ export async function gatherMarketSnapshot(
       "solana-pools",
       "Solana Long-Tail DEX Pools",
       `/onchain/networks/solana/trending_pools?include=base_token`,
+      apiKey,
+      traces
+    ),
+    fetchCg<RawTokenizedStock[]>(
+      "tokenized-stocks",
+      "Tokenized Stocks & RWA Markets",
+      `/coins/markets?vs_currency=usd&category=tokenized-stock&order=market_cap_desc&per_page=5&page=1`,
       apiKey,
       traces
     ),
@@ -630,6 +665,88 @@ export async function gatherMarketSnapshot(
       fdvUsd: toNullableNum(p.attributes?.fdv_usd),
     }));
 
+  const tokenizedStocks: TokenizedStockItem[] = (
+    Array.isArray(rawTokenizedStocks) ? rawTokenizedStocks : []
+  )
+    .slice(0, 5)
+    .map((s) => {
+      const id = s.id || "";
+      const sym = (s.symbol || "").toUpperCase();
+      return {
+        id,
+        symbol: sym,
+        name: s.name || sym,
+        priceUsd: toNum(s.current_price),
+        change24hPct: toNullableNum(s.price_change_percentage_24h),
+        marketCapUsd: toNullableNum(s.market_cap),
+        matchesWallet:
+          walletCoinIds.has(id.toLowerCase()) || walletSymbols.has(sym),
+      };
+    });
+
+  // Compute deterministic Wallet Health Score (0-100) from real onchain data
+  let score = 100;
+  const factors: string[] = [];
+  const totalLiquid = coreValueUsd + longTailValueUsd;
+  const topHolding = holdings[0];
+
+  if (totalLiquid > 0 && topHolding) {
+    const topShare = (topHolding.valueUsd / totalLiquid) * 100;
+    if (topShare >= 70) {
+      score -= 20;
+      factors.push(`Single-asset concentration (${topHolding.symbol} = ${Math.round(topShare)}%)`);
+    } else if (topShare >= 50) {
+      score -= 10;
+      factors.push(`High top position (${topHolding.symbol} = ${Math.round(topShare)}%)`);
+    }
+
+    const longTailShare = (longTailValueUsd / totalLiquid) * 100;
+    if (longTailShare >= 80) {
+      score -= 20;
+      factors.push(`Heavy long-tail weight (${Math.round(longTailShare)}%)`);
+    } else if (longTailShare >= 60) {
+      score -= 10;
+      factors.push(`Elevated long-tail weight (${Math.round(longTailShare)}%)`);
+    }
+  }
+
+  if (riskHoldingsCount > 0) {
+    const penalty = Math.min(20, riskHoldingsCount * 3);
+    score -= penalty;
+    factors.push(`${riskHoldingsCount} thin-liquidity token(s) (< $5K pool)`);
+  }
+
+  const exitMismatch = holdings.find(
+    (h) =>
+      h.tier !== "core" &&
+      h.liquidityUsd !== null &&
+      h.liquidityUsd > 0 &&
+      h.valueUsd > h.liquidityUsd * 1.5
+  );
+  if (exitMismatch) {
+    score -= 15;
+    factors.push(`Exit liquidity gap on ${exitMismatch.symbol}`);
+  }
+
+  if (nativeStake.stakedSol > 0 || coreValueUsd >= totalLiquid * 0.4) {
+    score = Math.min(100, score + 5);
+    factors.push(
+      nativeStake.stakedSol > 0
+        ? `Anchored with ${nativeStake.stakedSol.toFixed(2)} native staked SOL`
+        : "Solid core SOL / stablecoin anchor"
+    );
+  }
+
+  score = Math.max(10, Math.min(100, Math.round(score)));
+  const grade: WalletHealthScore["grade"] =
+    score >= 80
+      ? "Strong"
+      : score >= 60
+      ? "Balanced"
+      : score >= 40
+      ? "Elevated Risk"
+      : "High Risk";
+
   return {
     walletAddress,
     totalValueUsd: toNum(balAttrs?.total_value_usd) + stakedSolUsd,
@@ -642,6 +759,7 @@ export async function gatherMarketSnapshot(
     stakedSolUsd,
     stakeAccountsCount: nativeStake.stakeAccountsCount,
     riskHoldingsCount,
+    health: { score, grade, factors: factors.slice(0, 3) },
     holdings: holdings.slice(0, 15),
     pnl,
     news,
@@ -649,6 +767,7 @@ export async function gatherMarketSnapshot(
     trending,
     movers: [...gainers, ...losers],
     solanaTrendingPools,
+    tokenizedStocks,
     traces,
     fetchedAt: new Date().toISOString(),
   };

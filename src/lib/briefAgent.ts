@@ -166,6 +166,7 @@ export async function generateMorningBrief(
     stakedSolUsd: snapshot.stakedSolUsd,
     stakeAccountsCount: snapshot.stakeAccountsCount,
     riskHoldingsCount: snapshot.riskHoldingsCount,
+    healthScore: snapshot.health,
     topHoldings: snapshot.holdings.slice(0, 6).map((h) => ({
       symbol: h.symbol,
       valueUsd: Number(h.valueUsd.toFixed(2)),
