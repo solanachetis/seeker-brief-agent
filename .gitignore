@@ -1,0 +1,19 @@
+# Dependencies
+node_modules/
+
+# Next.js / OpenNext / Cloudflare
+.next/
+.open-next/
+.wrangler/
+out/
+
+# Environment & secrets (NEVER commit API keys)
+.env
+.env.local
+.env.*.local
+.dev.vars
+
+# TypeScript / OS
+*.tsbuildinfo
+.DS_Store
+Thumbs.db
