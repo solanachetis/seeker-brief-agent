@@ -424,6 +424,12 @@ export function BriefDashboard() {
                     </div>
                     <div className="font-mono-num text-[11px] text-[#6B7280]">
                       {data.snapshot.totalHoldingsCount} holdings
+                      {data.snapshot.stakedSol > 0 && (
+                        <span className="text-[#14F195]">
+                          {" "}
+                          · {data.snapshot.stakedSol.toFixed(2)} SOL staked
+                        </span>
+                      )}
                     </div>
                   </div>
 

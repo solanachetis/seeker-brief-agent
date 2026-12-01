@@ -1,3 +1,5 @@
+import { fetchNativeSolStaking } from "./solanaStaking";
+
 const COINGECKO_PRO_BASE = "https://pro-api.coingecko.com/api/v3";
 
 export interface ApiTrace {
@@ -94,6 +96,9 @@ export interface MarketSnapshot {
   totalHoldingsCount: number;
   coreValueUsd: number;
   longTailValueUsd: number;
+  stakedSol: number;
+  stakedSolUsd: number;
+  stakeAccountsCount: number;
   riskHoldingsCount: number;
   holdings: WalletHolding[];
   pnl: WalletPnlSummary;
@@ -343,6 +348,7 @@ export async function gatherMarketSnapshot(
     rawTrending,
     rawMovers,
     rawSolPools,
+    nativeStake,
   ] = await Promise.all([
     fetchCg<RawBalancesResponse>(
       "wallet-balances",
@@ -393,7 +399,20 @@ export async function gatherMarketSnapshot(
       apiKey,
       traces
     ),
+    fetchNativeSolStaking(walletAddress),
   ]);
+
+  traces.push({
+    id: "native-sol-staking",
+    label: "Solana Native Stake Accounts",
+    endpoint: "RPC getProgramAccounts(Stake111…)",
+    status: nativeStake.status,
+    httpStatus: nativeStake.status === "ok" ? 200 : null,
+    latencyMs: nativeStake.latencyMs,
+    recordCount: nativeStake.stakeAccountsCount,
+    timestamp: new Date().toISOString(),
+    error: nativeStake.error,
+  });
 
   const balAttrs = rawBalances?.data?.attributes;
   const rawList = balAttrs?.balances ?? [];
@@ -432,6 +451,46 @@ export async function gatherMarketSnapshot(
       walletCoinIds.set(h.coingeckoCoinId.toLowerCase(), h.symbol);
     }
     walletSymbols.add(h.symbol.toUpperCase());
+  }
+
+  // Include native delegated SOL stake accounts priced at CoinGecko's live SOL price
+  let solPriceUsd =
+    holdings.find((h) => h.symbol.toUpperCase() === "SOL")?.priceUsd ?? 0;
+  let solChange24h =
+    holdings.find((h) => h.symbol.toUpperCase() === "SOL")?.change24hPct ?? null;
+
+  if (nativeStake.stakedSol > 0 && solPriceUsd <= 0) {
+    const solSpot = await fetchCg<{
+      solana?: { usd?: number; usd_24h_change?: number };
+    }>(
+      "sol-spot-price",
+      "SOL Spot Price (for Staking)",
+      "/simple/price?ids=solana&vs_currencies=usd&include_24hr_change=true",
+      apiKey,
+      traces
+    );
+    solPriceUsd = toNum(solSpot?.solana?.usd);
+    solChange24h = toNullableNum(solSpot?.solana?.usd_24h_change);
+  }
+
+  const stakedSolUsd = nativeStake.stakedSol * solPriceUsd;
+  if (nativeStake.stakedSol > 0 && stakedSolUsd >= 0.01) {
+    holdings.push({
+      address: "So11111111111111111111111111111111111111112",
+      tokenType: "native-stake",
+      name: `Native Staked SOL (${nativeStake.stakeAccountsCount} acct${
+        nativeStake.stakeAccountsCount > 1 ? "s" : ""
+      })`,
+      symbol: "SOL (Staked)",
+      coingeckoCoinId: "solana",
+      balance: nativeStake.stakedSol,
+      priceUsd: solPriceUsd,
+      valueUsd: stakedSolUsd,
+      change24hPct: solChange24h,
+      liquidityUsd: null,
+      tier: "core",
+    });
+    holdings.sort((a, b) => b.valueUsd - a.valueUsd);
   }
 
   let coreValueUsd = 0;
@@ -573,10 +632,15 @@ export async function gatherMarketSnapshot(
 
   return {
     walletAddress,
-    totalValueUsd: toNum(balAttrs?.total_value_usd),
-    totalHoldingsCount: toNum(balAttrs?.total_holdings) || holdings.length,
+    totalValueUsd: toNum(balAttrs?.total_value_usd) + stakedSolUsd,
+    totalHoldingsCount:
+      (toNum(balAttrs?.total_holdings) || holdings.length) +
+      (nativeStake.stakedSol > 0 ? 1 : 0),
     coreValueUsd,
     longTailValueUsd,
+    stakedSol: nativeStake.stakedSol,
+    stakedSolUsd,
+    stakeAccountsCount: nativeStake.stakeAccountsCount,
     riskHoldingsCount,
     holdings: holdings.slice(0, 15),
     pnl,
