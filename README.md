@@ -2,6 +2,8 @@
 
 **Long Tail: A Solana Hackathon (CoinGecko API × Superteam) — AI Agents Track**
 
+- **Live Demo**: https://seeker-brief-agent.meme-war-server.workers.dev
+
 **Seeker Brief Agent** is a transparent, verifiable Solana & long-tail morning brief agent designed for **Solana Seeker** users. Paste any Solana wallet address or `.skr` Seeker ID domain and the agent scans onchain holdings, checks DEX liquidity risk, cross-references live CoinGecko news, analyst insights, and trending Solana DEX pools, and outputs a bilingual (**EN / FR**) briefing where **every signal cites the exact CoinGecko API call behind it**.
 
 > **Data by Coingecko API** — All market, onchain wallet, PnL, news, insights, and Solana DEX pool data are fetched live from the CoinGecko Pro API (Analyst plan).
