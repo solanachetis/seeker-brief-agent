@@ -28,7 +28,7 @@
   11. `GET /coins/{id}/market_chart?vs_currency=usd&days=7`
 - **1-Click Long-Tail Token Audit Drawer**: Click any holding to inspect whale concentration (Top 5 & Top 10), smart-money top traders PnL, GT Score, and a 7-day price sparkline.
 - **Interactive Tool-Calling Agent Chat**: Ask follow-up questions about risk, trending Solana DEX pools, or any specific token in the wallet to trigger live CoinGecko audit tool calls with cited endpoints.
-- **Grounded AI Synthesis**: Uses Gemini (`gemini-2.5-flash`) when `GEMINI_API_KEY` is provided, with an automatic deterministic analyst fallback so the app works out-of-the-box with zero hallucinations.
+- **Grounded AI Synthesis**: Uses Gemini (`gemini-3.8-flash`) when `GEMINI_API_KEY` is provided, with an automatic deterministic analyst fallback so the app works out-of-the-box with zero hallucinations.
 - **"Show API" Verification Mode**: Displays every live endpoint called, HTTP status, latency, and record count alongside each signal.
 
 ---

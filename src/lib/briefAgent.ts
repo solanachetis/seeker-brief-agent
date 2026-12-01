@@ -11,7 +11,7 @@ export interface BriefSignal {
 }
 
 export interface MorningBrief {
-  engine: "gemini-flash-lite-latest" | "deterministic-analyst";
+  engine: "gemini-3.8-flash" | "deterministic-analyst";
   headline: string;
   summary: string;
   longTailExposurePct: number;
@@ -198,15 +198,16 @@ STRICT RULES:
 - Do not give financial advice.
 - Keep it crisp and useful for a Solana Seeker user.
 - Return valid JSON with keys: "headline" (string, <= 110 chars), "summary" (string, 2-3 sentences), "signals" (array of 3 objects with keys: "id", "severity" ("info"|"opportunity"|"warning"), "title", "body", "citationLabel", "citationEndpoint").
+- For "citationEndpoint", ONLY use real CoinGecko API paths from this list: "/onchain/wallets/${identity.address}/balances?networks=solana", "/onchain/wallets/${identity.address}/pnl?networks=solana", "/news?page=1", "/insights?page=1", "/onchain/networks/solana/trending_pools?include=base_token".
 
 Context JSON:
 ${JSON.stringify(compactContext)}`;
 
   try {
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 12_000);
+    const timeout = setTimeout(() => controller.abort(), 18_000);
     const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:generateContent?key=${encodeURIComponent(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${encodeURIComponent(
         geminiKey
       )}`,
       {
@@ -218,6 +219,7 @@ ${JSON.stringify(compactContext)}`;
           generationConfig: {
             responseMimeType: "application/json",
             temperature: 0.2,
+            thinkingConfig: { thinkingLevel: "LOW" },
           },
         }),
       }
@@ -245,7 +247,7 @@ ${JSON.stringify(compactContext)}`;
 
     return {
       ...fallback,
-      engine: "gemini-flash-lite-latest",
+      engine: "gemini-3.8-flash",
       headline: parsed.headline,
       summary: parsed.summary,
       signals: parsed.signals.slice(0, 4).map((s, idx) => ({

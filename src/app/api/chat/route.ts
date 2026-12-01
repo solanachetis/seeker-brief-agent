@@ -9,7 +9,7 @@ interface ChatRequest {
 
 interface ChatResponse {
   answer: string;
-  engine: "gemini-flash-lite-latest" | "deterministic-agent";
+  engine: "gemini-3.8-flash" | "deterministic-agent";
   citations: string[];
   toolTraces: ApiTrace[];
   auditedToken?: { symbol: string; mint: string } | null;
@@ -216,9 +216,9 @@ ${audit ? JSON.stringify(audit) : "null"}`;
 
     try {
       const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 12_000);
+      const timeout = setTimeout(() => controller.abort(), 18_000);
       const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:generateContent?key=${encodeURIComponent(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${encodeURIComponent(
           geminiKey
         )}`,
         {
@@ -227,7 +227,10 @@ ${audit ? JSON.stringify(audit) : "null"}`;
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             contents: [{ parts: [{ text: prompt }] }],
-            generationConfig: { temperature: 0.2 },
+            generationConfig: {
+              temperature: 0.2,
+              thinkingConfig: { thinkingLevel: "LOW" },
+            },
           }),
         }
       );
@@ -242,7 +245,7 @@ ${audit ? JSON.stringify(audit) : "null"}`;
         if (text) {
           const response: ChatResponse = {
             answer: text,
-            engine: "gemini-flash-lite-latest",
+            engine: "gemini-3.8-flash",
             citations: fallback.citations,
             toolTraces,
             auditedToken: targetToken
