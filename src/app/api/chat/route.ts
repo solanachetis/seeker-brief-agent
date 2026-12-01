@@ -9,7 +9,7 @@ interface ChatRequest {
 
 interface ChatResponse {
   answer: string;
-  engine: "gemini-2.5-flash" | "deterministic-agent";
+  engine: "gemini-flash-latest" | "deterministic-agent";
   citations: string[];
   toolTraces: ApiTrace[];
   auditedToken?: { symbol: string; mint: string } | null;
@@ -218,7 +218,7 @@ ${audit ? JSON.stringify(audit) : "null"}`;
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 12_000);
       const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key=${encodeURIComponent(
           geminiKey
         )}`,
         {
@@ -242,7 +242,7 @@ ${audit ? JSON.stringify(audit) : "null"}`;
         if (text) {
           const response: ChatResponse = {
             answer: text,
-            engine: "gemini-2.5-flash",
+            engine: "gemini-flash-latest",
             citations: fallback.citations,
             toolTraces,
             auditedToken: targetToken
