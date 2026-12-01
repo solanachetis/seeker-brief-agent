@@ -11,7 +11,7 @@ export interface BriefSignal {
 }
 
 export interface MorningBrief {
-  engine: "gemini-3.8-flash" | "deterministic-analyst";
+  engine: "gemini-3.8-flash" | "gemini-flash-lite" | "deterministic-analyst";
   headline: string;
   summary: string;
   longTailExposurePct: number;
@@ -207,66 +207,90 @@ STRICT RULES:
 Context JSON:
 ${JSON.stringify(compactContext)}`;
 
-  try {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 18_000);
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${encodeURIComponent(
-        geminiKey
-      )}`,
-      {
-        method: "POST",
-        signal: controller.signal,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: {
-            responseMimeType: "application/json",
-            temperature: 0.2,
-            thinkingConfig: { thinkingLevel: "LOW" },
-          },
-        }),
+  const modelsToTry: Array<{
+    model: string;
+    label: MorningBrief["engine"];
+    timeoutMs: number;
+    extraConfig: Record<string, unknown>;
+  }> = [
+    {
+      model: "gemini-3.8-flash",
+      label: "gemini-3.8-flash",
+      timeoutMs: 9_500,
+      extraConfig: { thinkingConfig: { thinkingLevel: "LOW" } },
+    },
+    {
+      model: "gemini-flash-lite-latest",
+      label: "gemini-flash-lite",
+      timeoutMs: 6_500,
+      extraConfig: {},
+    },
+  ];
+
+  for (const candidate of modelsToTry) {
+    try {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), candidate.timeoutMs);
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${candidate.model}:generateContent?key=${encodeURIComponent(
+          geminiKey
+        )}`,
+        {
+          method: "POST",
+          signal: controller.signal,
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: {
+              responseMimeType: "application/json",
+              temperature: 0.2,
+              ...candidate.extraConfig,
+            },
+          }),
+        }
+      );
+      clearTimeout(timeout);
+      if (!res.ok) continue;
+
+      const payload = (await res.json()) as {
+        candidates?: Array<{
+          content?: { parts?: Array<{ text?: string }> };
+        }>;
+      };
+      const rawText = payload.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!rawText) continue;
+
+      const parsed = JSON.parse(rawText) as Partial<MorningBrief>;
+      if (
+        typeof parsed.headline !== "string" ||
+        typeof parsed.summary !== "string" ||
+        !Array.isArray(parsed.signals) ||
+        parsed.signals.length === 0
+      ) {
+        continue;
       }
-    );
-    clearTimeout(timeout);
-    if (!res.ok) return fallback;
 
-    const payload = (await res.json()) as {
-      candidates?: Array<{
-        content?: { parts?: Array<{ text?: string }> };
-      }>;
-    };
-    const rawText = payload.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!rawText) return fallback;
-
-    const parsed = JSON.parse(rawText) as Partial<MorningBrief>;
-    if (
-      typeof parsed.headline !== "string" ||
-      typeof parsed.summary !== "string" ||
-      !Array.isArray(parsed.signals) ||
-      parsed.signals.length === 0
-    ) {
-      return fallback;
+      return {
+        ...fallback,
+        engine: candidate.label,
+        headline: parsed.headline,
+        summary: parsed.summary,
+        signals: parsed.signals.slice(0, 4).map((s, idx) => ({
+          id: s.id || `sig-${idx}`,
+          severity:
+            s.severity === "opportunity" || s.severity === "warning"
+              ? s.severity
+              : "info",
+          title: String(s.title || ""),
+          body: String(s.body || ""),
+          citationLabel: String(s.citationLabel || "CoinGecko API"),
+          citationEndpoint: String(s.citationEndpoint || "/onchain/wallets"),
+        })),
+      };
+    } catch {
+      // Try next fast Gemini model before falling back
     }
-
-    return {
-      ...fallback,
-      engine: "gemini-3.8-flash",
-      headline: parsed.headline,
-      summary: parsed.summary,
-      signals: parsed.signals.slice(0, 4).map((s, idx) => ({
-        id: s.id || `sig-${idx}`,
-        severity:
-          s.severity === "opportunity" || s.severity === "warning"
-            ? s.severity
-            : "info",
-        title: String(s.title || ""),
-        body: String(s.body || ""),
-        citationLabel: String(s.citationLabel || "CoinGecko API"),
-        citationEndpoint: String(s.citationEndpoint || "/onchain/wallets"),
-      })),
-    };
-  } catch {
-    return fallback;
   }
+
+  return fallback;
 }

@@ -19,7 +19,7 @@ interface ChatRequest {
 
 interface ChatResponse {
   answer: string;
-  engine: "gemini-3.8-flash" | "deterministic-agent";
+  engine: "gemini-3.8-flash" | "gemini-flash-lite" | "deterministic-agent";
   citations: string[];
   toolTraces: ApiTrace[];
   auditedToken?: { symbol: string; mint: string } | null;
@@ -252,51 +252,74 @@ ${JSON.stringify({
 Live Token Audit Tool Output:
 ${audit ? JSON.stringify(audit) : "null"}`;
 
-    try {
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 18_000);
-      const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${encodeURIComponent(
-          geminiKey
-        )}`,
-        {
-          method: "POST",
-          signal: controller.signal,
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: prompt }] }],
-            generationConfig: {
-              temperature: 0.2,
-              thinkingConfig: { thinkingLevel: "LOW" },
-            },
-          }),
-        }
-      );
-      clearTimeout(timeout);
-      if (res.ok) {
-        const payload = (await res.json()) as {
-          candidates?: Array<{
-            content?: { parts?: Array<{ text?: string }> };
-          }>;
-        };
-        const text = payload.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
-        if (text) {
-          const response: ChatResponse = {
-            answer: text,
-            engine: "gemini-3.8-flash",
-            citations: fallback.citations,
-            toolTraces,
-            auditedToken: targetToken
-              ? { symbol: targetToken.symbol, mint: targetToken.address }
-              : null,
+    const modelsToTry: Array<{
+      model: string;
+      label: ChatResponse["engine"];
+      timeoutMs: number;
+      extraConfig: Record<string, unknown>;
+    }> = [
+      {
+        model: "gemini-3.8-flash",
+        label: "gemini-3.8-flash",
+        timeoutMs: 9_500,
+        extraConfig: { thinkingConfig: { thinkingLevel: "LOW" } },
+      },
+      {
+        model: "gemini-flash-lite-latest",
+        label: "gemini-flash-lite",
+        timeoutMs: 6_500,
+        extraConfig: {},
+      },
+    ];
+
+    for (const candidate of modelsToTry) {
+      try {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), candidate.timeoutMs);
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${candidate.model}:generateContent?key=${encodeURIComponent(
+            geminiKey
+          )}`,
+          {
+            method: "POST",
+            signal: controller.signal,
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: prompt }] }],
+              generationConfig: {
+                temperature: 0.2,
+                ...candidate.extraConfig,
+              },
+            }),
+          }
+        );
+        clearTimeout(timeout);
+        if (res.ok) {
+          const payload = (await res.json()) as {
+            candidates?: Array<{
+              content?: { parts?: Array<{ text?: string }> };
+            }>;
           };
-          return NextResponse.json(response, {
-            headers: { "Cache-Control": "no-store" },
-          });
+          const text =
+            payload.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+          if (text) {
+            const response: ChatResponse = {
+              answer: text,
+              engine: candidate.label,
+              citations: fallback.citations,
+              toolTraces,
+              auditedToken: targetToken
+                ? { symbol: targetToken.symbol, mint: targetToken.address }
+                : null,
+            };
+            return NextResponse.json(response, {
+              headers: { "Cache-Control": "no-store" },
+            });
+          }
         }
+      } catch {
+        // Try fast Gemini Flash-Lite next
       }
-    } catch {
-      // Fall back cleanly
     }
 
     const response: ChatResponse = {
