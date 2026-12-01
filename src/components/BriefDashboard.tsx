@@ -212,8 +212,9 @@ export function BriefDashboard() {
                 <span className="font-mono-num text-xs font-semibold tracking-wider text-[#F3F4F6]">
                   SEEKER BRIEF AGENT
                 </span>
-                <span className="border border-[#26292E] bg-[#0D0E10] px-1.5 py-0.5 font-mono-num text-[10px] uppercase tracking-wider text-[#14F195]">
-                  V2 // LONG TAIL AI AGENT
+                <span className="inline-flex items-center gap-1.5 border border-[#26292E] bg-[#0D0E10] px-1.5 py-0.5 font-mono-num text-[10px] uppercase tracking-wider text-[#14F195]">
+                  <span className="h-1.5 w-1.5 animate-pulse bg-[#14F195]" />
+                  LIVE // 12 ENDPOINTS
                 </span>
               </div>
               <p className="text-[11px] text-[#9CA3AF]">
@@ -479,12 +480,66 @@ export function BriefDashboard() {
                         {data.snapshot.health.grade}
                       </span>
                     </div>
-                    <div className="truncate font-mono-num text-[11px] text-[#6B7280]">
+                    <div className="mt-1.5 h-1 w-full bg-[#26292E]">
+                      <div
+                        className={`h-full transition-all ${
+                          data.snapshot.health.score >= 80
+                            ? "bg-[#14F195]"
+                            : data.snapshot.health.score >= 60
+                            ? "bg-[#60A5FA]"
+                            : data.snapshot.health.score >= 40
+                            ? "bg-[#F59E0B]"
+                            : "bg-[#EF4444]"
+                        }`}
+                        style={{ width: `${data.snapshot.health.score}%` }}
+                      />
+                    </div>
+                    <div className="mt-1 truncate font-mono-num text-[10px] text-[#6B7280]">
                       {data.snapshot.health.factors[0] ||
                         `${data.snapshot.riskHoldingsCount} thin pools`}
                     </div>
                   </div>
                 </div>
+
+                {/* Portfolio Allocation Bar (Core vs Long-Tail) */}
+                {data.snapshot.totalValueUsd > 0 && (
+                  <div className="mt-3 border border-[#26292E] bg-[#0D0E10] px-3 py-2.5">
+                    <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 font-mono-num text-[10px] uppercase tracking-wider">
+                      <span className="text-[#9CA3AF]">Allocation Split</span>
+                      <div className="flex items-center gap-3">
+                        <span className="inline-flex items-center gap-1.5 text-[#60A5FA]">
+                          <span className="h-2 w-2 bg-[#60A5FA]" />
+                          Core {Math.max(0, 100 - data.brief.longTailExposurePct)}%
+                        </span>
+                        <span className="inline-flex items-center gap-1.5 text-[#14F195]">
+                          <span className="h-2 w-2 bg-[#14F195]" />
+                          Long-Tail {data.brief.longTailExposurePct}%
+                        </span>
+                        {data.snapshot.riskHoldingsCount > 0 && (
+                          <span className="inline-flex items-center gap-1.5 text-[#F59E0B]">
+                            <span className="h-2 w-2 bg-[#F59E0B]" />
+                            {data.snapshot.riskHoldingsCount} Thin Liq Flags
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    <div className="flex h-1.5 w-full overflow-hidden bg-[#26292E]">
+                      <div
+                        className="h-full bg-[#60A5FA]"
+                        style={{
+                          width: `${Math.max(
+                            0,
+                            100 - data.brief.longTailExposurePct
+                          )}%`,
+                        }}
+                      />
+                      <div
+                        className="h-full bg-[#14F195]"
+                        style={{ width: `${data.brief.longTailExposurePct}%` }}
+                      />
+                    </div>
+                  </div>
+                )}
 
                 {/* Actionable Signals */}
                 <div className="mt-4 grid gap-3 md:grid-cols-2">
