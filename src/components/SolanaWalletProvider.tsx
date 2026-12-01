@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo } from "react";
+import React, { useCallback, useEffect, useMemo } from "react";
 import "@solana/wallet-adapter-react-ui/styles.css";
 import {
   ConnectionProvider,
@@ -24,6 +24,7 @@ function ensureSeekerConnectRegistered() {
       identity: {
         name: "Seeker Brief Agent",
         uri: window.location.origin,
+        icon: "/icon.svg",
       },
       relayDomain: "relay.solanamobile.com",
       chain: "solana:mainnet",
@@ -42,13 +43,23 @@ export function SolanaWalletProvider({
 }: {
   children: React.ReactNode;
 }) {
-  // Read-only connection endpoint (wallet connection only reads publicKey; all balances come from CoinGecko API).
   const endpoint = "https://api.mainnet-beta.solana.com";
   const wallets = useMemo(() => [], []);
 
+  useEffect(() => {
+    ensureSeekerConnectRegistered();
+  }, []);
+
+  const handleWalletError = useCallback((err: Error) => {
+    if (err?.name === "WalletAccountError" && !err?.message) {
+      return;
+    }
+    console.warn("[Seeker Brief Wallet]", err?.name, err?.message);
+  }, []);
+
   return (
     <ConnectionProvider endpoint={endpoint}>
-      <WalletProvider wallets={wallets} autoConnect={false}>
+      <WalletProvider wallets={wallets} autoConnect onError={handleWalletError}>
         <WalletModalProvider>{children}</WalletModalProvider>
       </WalletProvider>
     </ConnectionProvider>

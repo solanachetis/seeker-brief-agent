@@ -30,3 +30,30 @@ body {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-variant-numeric: tabular-nums;
 }
+
+.wallet-adapter-modal {
+  z-index: 9999 !important;
+}
+
+.wallet-adapter-modal-wrapper {
+  background-color: #141619 !important;
+  border: 1px solid #26292e !important;
+  border-radius: 0px !important;
+  color: #f3f4f6 !important;
+}
+
+.wallet-adapter-modal-title {
+  color: #f3f4f6 !important;
+  font-size: 1rem !important;
+}
+
+.wallet-adapter-modal-list .wallet-adapter-button {
+  background-color: #0d0e10 !important;
+  border: 1px solid #26292e !important;
+  border-radius: 0px !important;
+}
+
+.wallet-adapter-modal-list .wallet-adapter-button:hover {
+  border-color: #14f195 !important;
+  background-color: #191c20 !important;
+}
