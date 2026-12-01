@@ -11,7 +11,7 @@ export interface BriefSignal {
 }
 
 export interface MorningBrief {
-  engine: "gemini-flash-latest" | "deterministic-analyst";
+  engine: "gemini-flash-lite-latest" | "deterministic-analyst";
   headline: string;
   summary: string;
   longTailExposurePct: number;
@@ -206,7 +206,7 @@ ${JSON.stringify(compactContext)}`;
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 12_000);
     const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key=${encodeURIComponent(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:generateContent?key=${encodeURIComponent(
         geminiKey
       )}`,
       {
@@ -245,7 +245,7 @@ ${JSON.stringify(compactContext)}`;
 
     return {
       ...fallback,
-      engine: "gemini-flash-latest",
+      engine: "gemini-flash-lite-latest",
       headline: parsed.headline,
       summary: parsed.summary,
       signals: parsed.signals.slice(0, 4).map((s, idx) => ({
