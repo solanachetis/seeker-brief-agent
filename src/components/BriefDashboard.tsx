@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   Activity,
   AlertTriangle,
@@ -9,18 +9,19 @@ import {
   Copy,
   Cpu,
   ExternalLink,
-  Layers,
   Loader2,
-  Newspaper,
   Radar,
   Search,
   ShieldAlert,
   Sparkles,
   Terminal,
 } from "lucide-react";
-import type { MarketSnapshot } from "@/lib/coingecko";
+import type { MarketSnapshot, WalletHolding } from "@/lib/coingecko";
 import type { MorningBrief } from "@/lib/briefAgent";
 import type { ResolvedIdentity } from "@/lib/solanaIdentity";
+import type { TokenAuditResult } from "@/lib/tokenAudit";
+import { TokenAuditDrawer } from "./TokenAuditDrawer";
+import { AgentChatPanel } from "./AgentChatPanel";
 
 interface BriefResponse {
   identity: ResolvedIdentity;
@@ -61,11 +62,22 @@ export function BriefDashboard() {
   const [data, setData] = useState<BriefResponse | null>(null);
   const [copied, setCopied] = useState(false);
 
+  // Token Deep-Dive Audit Drawer state
+  const [selectedHolding, setSelectedHolding] = useState<WalletHolding | null>(
+    null
+  );
+  const [auditResult, setAuditResult] = useState<TokenAuditResult | null>(null);
+  const [auditLoading, setAuditLoading] = useState(false);
+  const [auditError, setAuditError] = useState<string | null>(null);
+  const autoLoadedRef = useRef(false);
+
   async function runBrief(targetWallet?: string) {
     const w = (targetWallet ?? walletInput).trim();
     if (!w) return;
     setLoading(true);
     setError(null);
+    setSelectedHolding(null);
+    setAuditResult(null);
     try {
       const res = await fetch("/api/brief", {
         method: "POST",
@@ -81,6 +93,39 @@ export function BriefDashboard() {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
       setLoading(false);
+    }
+  }
+
+  // Auto-load live sample wallet on first visit so judges see live data immediately.
+  useEffect(() => {
+    if (autoLoadedRef.current) return;
+    autoLoadedRef.current = true;
+    void runBrief(SAMPLE_WALLETS[0].address);
+  }, []);
+
+  async function handleAuditToken(holding: WalletHolding) {
+    setSelectedHolding(holding);
+    setAuditResult(null);
+    setAuditError(null);
+    setAuditLoading(true);
+    try {
+      const res = await fetch("/api/token-audit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mint: holding.address,
+          coingeckoCoinId: holding.coingeckoCoinId,
+        }),
+      });
+      const json = (await res.json()) as TokenAuditResult & { error?: string };
+      if (!res.ok) {
+        throw new Error(json.error || `HTTP ${res.status}`);
+      }
+      setAuditResult(json);
+    } catch (err) {
+      setAuditError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setAuditLoading(false);
     }
   }
 
@@ -106,11 +151,11 @@ export function BriefDashboard() {
                   SEEKER BRIEF AGENT
                 </span>
                 <span className="border border-[#26292E] bg-[#0D0E10] px-1.5 py-0.5 font-mono-num text-[10px] uppercase tracking-wider text-[#14F195]">
-                  LONG TAIL // AI AGENT
+                  V2 // LONG TAIL AI AGENT
                 </span>
               </div>
               <p className="text-[11px] text-[#9CA3AF]">
-                Daily Solana &amp; long-tail portfolio briefing by wallet or .skr domain
+                Daily Solana &amp; long-tail portfolio briefing, whale audit &amp; tool-calling chat
               </p>
             </div>
           </div>
@@ -217,39 +262,13 @@ export function BriefDashboard() {
           )}
         </section>
 
-        {/* Empty State */}
-        {!data && !loading && (
-          <section className="mt-6 grid gap-4 md:grid-cols-3">
-            {[
-              {
-                icon: Layers,
-                title: "1. Onchain & Long-Tail Scan",
-                desc: "Reads every SPL / Token-2022 balance, splits core vs long-tail holdings, and flags thin-liquidity spam.",
-              },
-              {
-                icon: Newspaper,
-                title: "2. News & Insights Matching",
-                desc: "Cross-references your holdings with live CoinGecko /news, /insights, /search/trending and Solana DEX pools.",
-              },
-              {
-                icon: Cpu,
-                title: "3. Verifiable AI Brief",
-                desc: "Every metric and signal cites the exact CoinGecko API endpoint and latency behind it (Show API mode).",
-              },
-            ].map((card) => (
-              <div
-                key={card.title}
-                className="border border-[#26292E] bg-[#141619] p-4"
-              >
-                <card.icon className="mb-3 h-5 w-5 text-[#14F195]" />
-                <h2 className="text-sm font-semibold text-[#F3F4F6]">
-                  {card.title}
-                </h2>
-                <p className="mt-1.5 text-xs leading-relaxed text-[#9CA3AF]">
-                  {card.desc}
-                </p>
-              </div>
-            ))}
+        {/* Initial Loading Skeleton */}
+        {!data && loading && (
+          <section className="mt-6 border border-[#26292E] bg-[#141619] p-6">
+            <div className="flex items-center gap-3 font-mono-num text-xs text-[#14F195]">
+              <Loader2 className="h-4 w-4 animate-spin" />
+              Querying 7 live CoinGecko Pro Analyst endpoints for Solana wallet...
+            </div>
           </section>
         )}
 
@@ -382,13 +401,20 @@ export function BriefDashboard() {
               </div>
             </section>
 
+            {/* Interactive Follow-Up Agent Chat */}
+            <AgentChatPanel
+              key={data.snapshot.walletAddress}
+              snapshot={data.snapshot}
+              showApi={showApi}
+            />
+
             {/* Holdings + Solana DEX Radar */}
             <div className="grid gap-6 lg:grid-cols-3">
               {/* Wallet Holdings Table */}
               <section className="border border-[#26292E] bg-[#141619] lg:col-span-2">
-                <div className="flex items-center justify-between border-b border-[#26292E] px-4 py-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#26292E] px-4 py-2.5">
                   <span className="font-mono-num text-[11px] uppercase tracking-wider text-[#F3F4F6]">
-                    Solana Holdings (Top 15)
+                    Solana Holdings (Click any row for Whale &amp; Trader Audit)
                   </span>
                   {showApi && (
                     <span className="font-mono-num text-[10px] text-[#14F195]">
@@ -406,19 +432,21 @@ export function BriefDashboard() {
                         <th className="px-3 py-2 text-right">Value</th>
                         <th className="px-3 py-2 text-right">24h</th>
                         <th className="px-3 py-2 text-right">DEX Liq.</th>
+                        <th className="px-3 py-2 text-right">Audit</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#26292E]">
                       {data.snapshot.holdings.map((h) => (
                         <tr
                           key={`${h.address}-${h.symbol}`}
-                          className="hover:bg-[#191C20]"
+                          onClick={() => void handleAuditToken(h)}
+                          className="cursor-pointer transition hover:bg-[#191C20]"
                         >
                           <td className="px-3 py-2">
                             <div className="font-semibold text-[#F3F4F6]">
                               {h.symbol}
                             </div>
-                            <div className="max-w-[160px] truncate text-[11px] text-[#6B7280]">
+                            <div className="max-w-[150px] truncate text-[11px] text-[#6B7280]">
                               {h.name}
                             </div>
                           </td>
@@ -455,12 +483,18 @@ export function BriefDashboard() {
                           <td className="px-3 py-2 text-right font-mono-num text-[#9CA3AF]">
                             {fmtUsd(h.liquidityUsd)}
                           </td>
+                          <td className="px-3 py-2 text-right">
+                            <span className="inline-flex items-center gap-1 border border-[#26292E] bg-[#0D0E10] px-2 py-0.5 font-mono-num text-[10px] uppercase text-[#14F195]">
+                              Inspect
+                              <ArrowUpRight className="h-3 w-3" />
+                            </span>
+                          </td>
                         </tr>
                       ))}
                       {data.snapshot.holdings.length === 0 && (
                         <tr>
                           <td
-                            colSpan={5}
+                            colSpan={6}
                             className="px-3 py-6 text-center text-xs text-[#6B7280]"
                           >
                             No priced holdings found on this wallet.
@@ -633,6 +667,16 @@ export function BriefDashboard() {
           </div>
         )}
       </main>
+
+      {/* Token Deep-Dive Audit Drawer */}
+      <TokenAuditDrawer
+        holding={selectedHolding}
+        audit={auditResult}
+        loading={auditLoading}
+        error={auditError}
+        showApi={showApi}
+        onClose={() => setSelectedHolding(null)}
+      />
 
       {/* Mandatory CoinGecko Attribution Footer */}
       <footer className="mt-12 border-t border-[#26292E] bg-[#141619] py-4">

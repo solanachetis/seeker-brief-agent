@@ -1,0 +1,380 @@
+"use client";
+
+import React from "react";
+import {
+  AlertTriangle,
+  ExternalLink,
+  Loader2,
+  ShieldCheck,
+  TrendingUp,
+  Users,
+  X,
+} from "lucide-react";
+import type { WalletHolding } from "@/lib/coingecko";
+import type { TokenAuditResult } from "@/lib/tokenAudit";
+
+interface TokenAuditDrawerProps {
+  holding: WalletHolding | null;
+  audit: TokenAuditResult | null;
+  loading: boolean;
+  error: string | null;
+  showApi: boolean;
+  onClose: () => void;
+}
+
+function fmtUsd(v: number | null | undefined): string {
+  if (v === null || v === undefined || !Number.isFinite(v)) return "—";
+  if (Math.abs(v) >= 1_000_000) return `$${(v / 1_000_000).toFixed(2)}M`;
+  if (Math.abs(v) >= 1_000) return `$${(v / 1_000).toFixed(2)}K`;
+  if (Math.abs(v) >= 1) return `$${v.toFixed(2)}`;
+  if (v === 0) return "$0.00";
+  return `$${v.toFixed(4)}`;
+}
+
+function fmtPct(v: number | null | undefined): string {
+  if (v === null || v === undefined || !Number.isFinite(v)) return "—";
+  return `${v >= 0 ? "+" : ""}${v.toFixed(2)}%`;
+}
+
+function Sparkline({ points, positive }: { points: number[]; positive: boolean }) {
+  if (points.length < 2) return null;
+  const min = Math.min(...points);
+  const max = Math.max(...points);
+  const range = max - min || 1;
+  const width = 320;
+  const height = 72;
+  const coords = points
+    .map((p, i) => {
+      const x = (i / (points.length - 1)) * width;
+      const y = height - 6 - ((p - min) / range) * (height - 12);
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    })
+    .join(" ");
+
+  return (
+    <svg
+      viewBox={`0 0 ${width} ${height}`}
+      className="h-20 w-full border border-[#26292E] bg-[#0D0E10]"
+      preserveAspectRatio="none"
+    >
+      <polyline
+        fill="none"
+        stroke={positive ? "#14F195" : "#EF4444"}
+        strokeWidth="2"
+        points={coords}
+      />
+    </svg>
+  );
+}
+
+export function TokenAuditDrawer({
+  holding,
+  audit,
+  loading,
+  error,
+  showApi,
+  onClose,
+}: TokenAuditDrawerProps) {
+  if (!holding) return null;
+
+  return (
+    <div className="fixed inset-0 z-50 flex justify-end bg-black/70">
+      <div className="flex h-full w-full max-w-lg flex-col border-l border-[#26292E] bg-[#141619] text-[#F3F4F6]">
+        {/* Header */}
+        <div className="flex items-center justify-between border-b border-[#26292E] px-4 py-3">
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="font-mono-num text-sm font-semibold text-[#F3F4F6]">
+                {holding.symbol}
+              </span>
+              <span className="border border-[#14F195]/40 bg-[#14F195]/10 px-1.5 py-0.5 font-mono-num text-[10px] uppercase text-[#14F195]">
+                LONG-TAIL AUDIT
+              </span>
+            </div>
+            <p className="font-mono-num text-[11px] text-[#6B7280]">
+              {holding.address.slice(0, 8)}…{holding.address.slice(-8)}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close token audit"
+            className="border border-[#26292E] bg-[#0D0E10] p-1.5 text-[#9CA3AF] hover:border-[#14F195] hover:text-white"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        {/* Body */}
+        <div className="flex-1 space-y-4 overflow-y-auto p-4">
+          {/* Wallet Holding Summary */}
+          <div className="grid grid-cols-3 border border-[#26292E] bg-[#0D0E10]">
+            <div className="border-r border-[#26292E] p-3">
+              <div className="font-mono-num text-[10px] uppercase text-[#9CA3AF]">
+                Your Value
+              </div>
+              <div className="mt-1 font-mono-num text-sm font-semibold">
+                {fmtUsd(holding.valueUsd)}
+              </div>
+            </div>
+            <div className="border-r border-[#26292E] p-3">
+              <div className="font-mono-num text-[10px] uppercase text-[#9CA3AF]">
+                24h Move
+              </div>
+              <div
+                className={`mt-1 font-mono-num text-sm font-semibold ${
+                  (holding.change24hPct ?? 0) >= 0
+                    ? "text-[#14F195]"
+                    : "text-[#EF4444]"
+                }`}
+              >
+                {fmtPct(holding.change24hPct)}
+              </div>
+            </div>
+            <div className="p-3">
+              <div className="font-mono-num text-[10px] uppercase text-[#9CA3AF]">
+                DEX Liq.
+              </div>
+              <div className="mt-1 font-mono-num text-sm font-semibold">
+                {fmtUsd(holding.liquidityUsd)}
+              </div>
+            </div>
+          </div>
+
+          {loading && (
+            <div className="flex items-center gap-2 border border-[#26292E] bg-[#0D0E10] p-4 font-mono-num text-xs text-[#14F195]">
+              <Loader2 className="h-4 w-4 animate-spin" />
+              Running live onchain whale, trader &amp; chart audit...
+            </div>
+          )}
+
+          {error && (
+            <div className="flex items-center gap-2 border border-[#EF4444]/50 bg-[#EF4444]/10 p-3 text-xs text-[#FCA5A5]">
+              <AlertTriangle className="h-4 w-4 shrink-0" />
+              <span>{error}</span>
+            </div>
+          )}
+
+          {audit && !loading && (
+            <>
+              {/* 7D Sparkline */}
+              {audit.sparkline7d.length >= 2 && (
+                <div>
+                  <div className="mb-1.5 flex items-center justify-between font-mono-num text-[10px] uppercase tracking-wider text-[#9CA3AF]">
+                    <span>7-Day Price Trend</span>
+                    <span
+                      className={
+                        (audit.change7dPct ?? 0) >= 0
+                          ? "text-[#14F195]"
+                          : "text-[#EF4444]"
+                      }
+                    >
+                      {fmtPct(audit.change7dPct)} (7d)
+                    </span>
+                  </div>
+                  <Sparkline
+                    points={audit.sparkline7d}
+                    positive={(audit.change7dPct ?? 0) >= 0}
+                  />
+                </div>
+              )}
+
+              {/* Whale Concentration */}
+              <div className="border border-[#26292E] bg-[#0D0E10] p-3">
+                <div className="flex items-center justify-between">
+                  <span className="inline-flex items-center gap-1.5 font-mono-num text-[11px] uppercase tracking-wider text-[#F3F4F6]">
+                    <Users className="h-3.5 w-3.5 text-[#14F195]" />
+                    Whale Concentration
+                  </span>
+                  {audit.concentrationVerdict === "high-whale-risk" && (
+                    <span className="border border-[#F59E0B]/40 bg-[#F59E0B]/10 px-1.5 py-0.5 font-mono-num text-[10px] uppercase text-[#F59E0B]">
+                      HIGH WHALE RISK
+                    </span>
+                  )}
+                  {audit.concentrationVerdict === "moderate" && (
+                    <span className="border border-[#60A5FA]/40 bg-[#60A5FA]/10 px-1.5 py-0.5 font-mono-num text-[10px] uppercase text-[#60A5FA]">
+                      MODERATE
+                    </span>
+                  )}
+                  {audit.concentrationVerdict === "healthy" && (
+                    <span className="inline-flex items-center gap-1 border border-[#14F195]/40 bg-[#14F195]/10 px-1.5 py-0.5 font-mono-num text-[10px] uppercase text-[#14F195]">
+                      <ShieldCheck className="h-3 w-3" />
+                      HEALTHY
+                    </span>
+                  )}
+                </div>
+
+                <div className="mt-2.5 space-y-2 font-mono-num text-xs">
+                  <div>
+                    <div className="flex justify-between text-[11px] text-[#9CA3AF]">
+                      <span>Top 5 Holders</span>
+                      <span className="text-[#F3F4F6]">
+                        {audit.top5ConcentrationPct}%
+                      </span>
+                    </div>
+                    <div className="mt-1 h-1.5 w-full bg-[#26292E]">
+                      <div
+                        className="h-full bg-[#14F195]"
+                        style={{
+                          width: `${Math.min(100, audit.top5ConcentrationPct)}%`,
+                        }}
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <div className="flex justify-between text-[11px] text-[#9CA3AF]">
+                      <span>Top 10 Holders</span>
+                      <span className="text-[#F3F4F6]">
+                        {audit.top10ConcentrationPct}%
+                      </span>
+                    </div>
+                    <div className="mt-1 h-1.5 w-full bg-[#26292E]">
+                      <div
+                        className={`h-full ${
+                          audit.concentrationVerdict === "high-whale-risk"
+                            ? "bg-[#F59E0B]"
+                            : "bg-[#60A5FA]"
+                        }`}
+                        style={{
+                          width: `${Math.min(100, audit.top10ConcentrationPct)}%`,
+                        }}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {audit.holders.length > 0 && (
+                  <div className="mt-3 divide-y divide-[#26292E] border-t border-[#26292E] pt-2 font-mono-num text-[11px]">
+                    {audit.holders.slice(0, 5).map((h) => (
+                      <div
+                        key={h.address}
+                        className="flex items-center justify-between py-1"
+                      >
+                        <span className="text-[#9CA3AF]">
+                          #{h.rank} {h.address.slice(0, 4)}…{h.address.slice(-4)}
+                        </span>
+                        <span className="text-[#F3F4F6]">
+                          {h.percentage.toFixed(2)}% ({fmtUsd(h.valueUsd)})
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Smart Money Top Traders */}
+              {audit.traders.length > 0 && (
+                <div className="border border-[#26292E] bg-[#0D0E10] p-3">
+                  <div className="mb-2 flex items-center gap-1.5 font-mono-num text-[11px] uppercase tracking-wider text-[#F3F4F6]">
+                    <TrendingUp className="h-3.5 w-3.5 text-[#14F195]" />
+                    Top Smart Money Traders
+                  </div>
+                  <div className="divide-y divide-[#26292E] font-mono-num text-[11px]">
+                    {audit.traders.map((t) => (
+                      <div
+                        key={t.address}
+                        className="flex items-center justify-between py-1.5"
+                      >
+                        <div>
+                          <div className="text-[#F3F4F6]">
+                            {t.address.slice(0, 5)}…{t.address.slice(-4)}
+                          </div>
+                          <div className="text-[10px] text-[#6B7280]">
+                            {t.buyCount} buys / {t.sellCount} sells
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <div
+                            className={
+                              t.realizedPnlUsd >= 0
+                                ? "text-[#14F195]"
+                                : "text-[#EF4444]"
+                            }
+                          >
+                            {fmtUsd(t.realizedPnlUsd)}
+                          </div>
+                          <div className="text-[10px] text-[#6B7280]">
+                            realized PnL
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Metadata & Links */}
+              <div className="flex flex-wrap items-center justify-between gap-2 border border-[#26292E] bg-[#0D0E10] px-3 py-2 font-mono-num text-[11px]">
+                <span className="text-[#9CA3AF]">
+                  GT Score:{" "}
+                  <strong className="text-[#F3F4F6]">
+                    {audit.gtScore !== null
+                      ? `${audit.gtScore.toFixed(1)} / 100`
+                      : "N/A"}
+                  </strong>
+                </span>
+                <div className="flex items-center gap-3">
+                  {audit.twitterHandle && (
+                    <a
+                      href={`https://x.com/${audit.twitterHandle}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 text-[#14F195] hover:underline"
+                    >
+                      @{audit.twitterHandle}
+                      <ExternalLink className="h-3 w-3" />
+                    </a>
+                  )}
+                  {audit.websites[0] && (
+                    <a
+                      href={audit.websites[0]}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 text-[#14F195] hover:underline"
+                    >
+                      Website
+                      <ExternalLink className="h-3 w-3" />
+                    </a>
+                  )}
+                </div>
+              </div>
+
+              {/* Show API Traces */}
+              {showApi && audit.traces.length > 0 && (
+                <div className="border border-[#26292E] bg-[#0D0E10] p-3 font-mono-num text-[10px]">
+                  <div className="mb-1.5 uppercase tracking-wider text-[#14F195]">
+                    LIVE AUDIT ENDPOINTS
+                  </div>
+                  <div className="space-y-1 text-[#9CA3AF]">
+                    {audit.traces.map((t) => (
+                      <div
+                        key={t.id}
+                        className="flex items-center justify-between gap-2"
+                      >
+                        <span className="truncate">{t.endpoint}</span>
+                        <span
+                          className={
+                            t.status === "ok"
+                              ? "shrink-0 text-[#14F195]"
+                              : "shrink-0 text-[#EF4444]"
+                          }
+                        >
+                          {t.httpStatus ?? "ERR"} · {t.latencyMs}ms
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+
+        {/* Footer */}
+        <div className="border-t border-[#26292E] bg-[#0D0E10] px-4 py-2 text-right font-mono-num text-[10px] text-[#9CA3AF]">
+          Data by Coingecko API
+        </div>
+      </div>
+    </div>
+  );
+}
