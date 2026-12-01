@@ -55,18 +55,14 @@ function fmtPct(v: number | null | undefined): string {
 
 export function BriefDashboard() {
   const [walletInput, setWalletInput] = useState(SAMPLE_WALLETS[0].address);
-  const [lang, setLang] = useState<"en" | "fr">("fr");
   const [showApi, setShowApi] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [data, setData] = useState<BriefResponse | null>(null);
   const [copied, setCopied] = useState(false);
 
-  const fr = lang === "fr";
-
-  async function runBrief(targetWallet?: string, targetLang?: "en" | "fr") {
+  async function runBrief(targetWallet?: string) {
     const w = (targetWallet ?? walletInput).trim();
-    const l = targetLang ?? lang;
     if (!w) return;
     setLoading(true);
     setError(null);
@@ -74,7 +70,7 @@ export function BriefDashboard() {
       const res = await fetch("/api/brief", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ wallet: w, lang: l }),
+        body: JSON.stringify({ wallet: w }),
       });
       const json = (await res.json()) as BriefResponse & { error?: string };
       if (!res.ok) {
@@ -114,9 +110,7 @@ export function BriefDashboard() {
                 </span>
               </div>
               <p className="text-[11px] text-[#9CA3AF]">
-                {fr
-                  ? "Briefing quotidien Solana & actifs long-tail par wallet / .skr"
-                  : "Daily Solana & long-tail portfolio briefing by wallet or .skr"}
+                Daily Solana &amp; long-tail portfolio briefing by wallet or .skr domain
               </p>
             </div>
           </div>
@@ -134,26 +128,6 @@ export function BriefDashboard() {
               <Cpu className="h-3.5 w-3.5" />
               Show API
             </button>
-
-            <div className="flex border border-[#26292E] bg-[#0D0E10]">
-              {(["fr", "en"] as const).map((code) => (
-                <button
-                  key={code}
-                  type="button"
-                  onClick={() => {
-                    setLang(code);
-                    if (data) void runBrief(walletInput, code);
-                  }}
-                  className={`px-2.5 py-1 font-mono-num text-[11px] uppercase transition ${
-                    lang === code
-                      ? "bg-[#14F195] font-semibold text-[#0D0E10]"
-                      : "text-[#9CA3AF] hover:text-white"
-                  }`}
-                >
-                  {code}
-                </button>
-              ))}
-            </div>
           </div>
         </div>
       </header>
@@ -166,9 +140,7 @@ export function BriefDashboard() {
               htmlFor="wallet-input"
               className="font-mono-num text-[11px] uppercase tracking-wider text-[#9CA3AF]"
             >
-              {fr
-                ? "Adresse Solana ou domaine .skr Seeker ID"
-                : "Solana Wallet Address or .skr Seeker ID"}
+              Solana Wallet Address or .skr Seeker ID
             </label>
             <a
               href="https://www.coingecko.com/en/api"
@@ -195,11 +167,7 @@ export function BriefDashboard() {
                 type="text"
                 value={walletInput}
                 onChange={(e) => setWalletInput(e.target.value)}
-                placeholder={
-                  fr
-                    ? "Ex: nom.skr ou adresse base58 Solana..."
-                    : "e.g. name.skr or base58 Solana address..."
-                }
+                placeholder="e.g. name.skr or base58 Solana address..."
                 className="w-full border border-[#26292E] bg-[#0D0E10] py-2.5 pl-9 pr-3 font-mono-num text-sm text-[#F3F4F6] placeholder-[#6B7280] focus:border-[#14F195] focus:outline-none"
               />
             </div>
@@ -211,12 +179,12 @@ export function BriefDashboard() {
               {loading ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  {fr ? "Scan en cours..." : "Scanning..."}
+                  Scanning...
                 </>
               ) : (
                 <>
                   <Sparkles className="h-4 w-4" />
-                  {fr ? "Générer le Brief" : "Run Morning Brief"}
+                  Run Morning Brief
                 </>
               )}
             </button>
@@ -224,7 +192,7 @@ export function BriefDashboard() {
 
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <span className="font-mono-num text-[11px] text-[#6B7280]">
-              {fr ? "Démo rapide :" : "Quick demo:"}
+              Quick demo:
             </span>
             {SAMPLE_WALLETS.map((s) => (
               <button
@@ -255,24 +223,18 @@ export function BriefDashboard() {
             {[
               {
                 icon: Layers,
-                title: fr ? "1. Scan On-Chain & Long-Tail" : "1. Onchain & Long-Tail Scan",
-                desc: fr
-                  ? "Lit chaque token SPL / Token-2022 du wallet, sépare actifs majeurs vs long-tail et signale les pools illiquides."
-                  : "Reads every SPL / Token-2022 balance, splits core vs long-tail holdings, and flags thin-liquidity spam.",
+                title: "1. Onchain & Long-Tail Scan",
+                desc: "Reads every SPL / Token-2022 balance, splits core vs long-tail holdings, and flags thin-liquidity spam.",
               },
               {
                 icon: Newspaper,
-                title: fr ? "2. Croisement News & Insights" : "2. News & Insights Matching",
-                desc: fr
-                  ? "Croise tes positions avec les flux CoinGecko /news, /insights, /search/trending et les pools DEX Solana en direct."
-                  : "Cross-references your holdings with live CoinGecko /news, /insights, /search/trending and Solana DEX pools.",
+                title: "2. News & Insights Matching",
+                desc: "Cross-references your holdings with live CoinGecko /news, /insights, /search/trending and Solana DEX pools.",
               },
               {
                 icon: Cpu,
-                title: fr ? "3. Briefing Vérifiable" : "3. Verifiable AI Brief",
-                desc: fr
-                  ? "Chaque chiffre et signal affiche l'endpoint exact de l'API CoinGecko qui l'a produit (mode Show API)."
-                  : "Every metric and signal cites the exact CoinGecko API endpoint and latency behind it (Show API mode).",
+                title: "3. Verifiable AI Brief",
+                desc: "Every metric and signal cites the exact CoinGecko API endpoint and latency behind it (Show API mode).",
               },
             ].map((card) => (
               <div
@@ -299,7 +261,7 @@ export function BriefDashboard() {
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#26292E] px-4 py-2.5">
                 <div className="flex items-center gap-2 font-mono-num text-[11px] uppercase tracking-wider text-[#14F195]">
                   <Activity className="h-3.5 w-3.5" />
-                  {fr ? "Briefing Agent" : "Agent Morning Brief"}
+                  Agent Morning Brief
                   <span className="border border-[#26292E] bg-[#0D0E10] px-1.5 py-0.5 text-[10px] text-[#9CA3AF]">
                     {data.brief.engine}
                   </span>
@@ -312,12 +274,12 @@ export function BriefDashboard() {
                   {copied ? (
                     <>
                       <Check className="h-3.5 w-3.5 text-[#14F195]" />
-                      {fr ? "Copié" : "Copied"}
+                      Copied
                     </>
                   ) : (
                     <>
                       <Copy className="h-3.5 w-3.5" />
-                      {fr ? "Copier le résumé X" : "Copy X Brief"}
+                      Copy X Brief
                     </>
                   )}
                 </button>
@@ -335,46 +297,43 @@ export function BriefDashboard() {
                 <div className="mt-4 grid grid-cols-2 border border-[#26292E] bg-[#0D0E10] md:grid-cols-4">
                   <div className="border-b border-r border-[#26292E] p-3 md:border-b-0">
                     <div className="font-mono-num text-[10px] uppercase tracking-wider text-[#9CA3AF]">
-                      {fr ? "Valeur Solana" : "Solana Value"}
+                      Solana Value
                     </div>
                     <div className="mt-1 font-mono-num text-lg font-semibold text-[#F3F4F6]">
                       {fmtUsd(data.snapshot.totalValueUsd)}
                     </div>
                     <div className="font-mono-num text-[11px] text-[#6B7280]">
-                      {data.snapshot.totalHoldingsCount}{" "}
-                      {fr ? "actifs" : "holdings"}
+                      {data.snapshot.totalHoldingsCount} holdings
                     </div>
                   </div>
 
                   <div className="border-b border-[#26292E] p-3 md:border-b-0 md:border-r">
                     <div className="font-mono-num text-[10px] uppercase tracking-wider text-[#9CA3AF]">
-                      {fr ? "Exposition Long-Tail" : "Long-Tail Exposure"}
+                      Long-Tail Exposure
                     </div>
                     <div className="mt-1 font-mono-num text-lg font-semibold text-[#14F195]">
                       {data.brief.longTailExposurePct}%
                     </div>
                     <div className="font-mono-num text-[11px] text-[#6B7280]">
-                      {fmtUsd(data.snapshot.longTailValueUsd)}{" "}
-                      {fr ? "liquides" : "liquid"}
+                      {fmtUsd(data.snapshot.longTailValueUsd)} liquid
                     </div>
                   </div>
 
                   <div className="border-r border-[#26292E] p-3">
                     <div className="font-mono-num text-[10px] uppercase tracking-wider text-[#9CA3AF]">
-                      {fr ? "PnL Wallet (Réalisé)" : "Wallet PnL (Realized)"}
+                      Wallet PnL (Realized)
                     </div>
                     <div className="mt-1 font-mono-num text-lg font-semibold text-[#F3F4F6]">
                       {fmtUsd(data.snapshot.pnl.totalRealizedPnlUsd)}
                     </div>
                     <div className="font-mono-num text-[11px] text-[#6B7280]">
-                      {fr ? "Latent :" : "Unrealized:"}{" "}
-                      {fmtUsd(data.snapshot.pnl.totalUnrealizedPnlUsd)}
+                      Unrealized: {fmtUsd(data.snapshot.pnl.totalUnrealizedPnlUsd)}
                     </div>
                   </div>
 
                   <div className="p-3">
                     <div className="font-mono-num text-[10px] uppercase tracking-wider text-[#9CA3AF]">
-                      {fr ? "Alertes Liquidité" : "Liquidity Flags"}
+                      Liquidity Flags
                     </div>
                     <div
                       className={`mt-1 font-mono-num text-lg font-semibold ${
@@ -386,7 +345,7 @@ export function BriefDashboard() {
                       {data.snapshot.riskHoldingsCount}
                     </div>
                     <div className="font-mono-num text-[11px] text-[#6B7280]">
-                      {fr ? "pools < $5K" : "pools < $5K"}
+                      pools &lt; $5K
                     </div>
                   </div>
                 </div>
@@ -429,7 +388,7 @@ export function BriefDashboard() {
               <section className="border border-[#26292E] bg-[#141619] lg:col-span-2">
                 <div className="flex items-center justify-between border-b border-[#26292E] px-4 py-2.5">
                   <span className="font-mono-num text-[11px] uppercase tracking-wider text-[#F3F4F6]">
-                    {fr ? "Positions Solana (Top 15)" : "Solana Holdings (Top 15)"}
+                    Solana Holdings (Top 15)
                   </span>
                   {showApi && (
                     <span className="font-mono-num text-[10px] text-[#14F195]">
@@ -444,13 +403,9 @@ export function BriefDashboard() {
                       <tr className="border-b border-[#26292E] bg-[#0D0E10] font-mono-num text-[10px] uppercase tracking-wider text-[#9CA3AF]">
                         <th className="px-3 py-2">Token</th>
                         <th className="px-3 py-2">Tier</th>
-                        <th className="px-3 py-2 text-right">
-                          {fr ? "Valeur" : "Value"}
-                        </th>
+                        <th className="px-3 py-2 text-right">Value</th>
                         <th className="px-3 py-2 text-right">24h</th>
-                        <th className="px-3 py-2 text-right">
-                          {fr ? "Liquidité DEX" : "DEX Liq."}
-                        </th>
+                        <th className="px-3 py-2 text-right">DEX Liq.</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#26292E]">
@@ -508,9 +463,7 @@ export function BriefDashboard() {
                             colSpan={5}
                             className="px-3 py-6 text-center text-xs text-[#6B7280]"
                           >
-                            {fr
-                              ? "Aucun token valorisé trouvé sur ce wallet."
-                              : "No priced holdings found on this wallet."}
+                            No priced holdings found on this wallet.
                           </td>
                         </tr>
                       )}
@@ -524,7 +477,7 @@ export function BriefDashboard() {
                 <div className="flex items-center justify-between border-b border-[#26292E] px-4 py-2.5">
                   <span className="inline-flex items-center gap-1.5 font-mono-num text-[11px] uppercase tracking-wider text-[#F3F4F6]">
                     <Radar className="h-3.5 w-3.5 text-[#14F195]" />
-                    {fr ? "Radar DEX Solana" : "Solana DEX Radar"}
+                    Solana DEX Radar
                   </span>
                 </div>
                 <div className="divide-y divide-[#26292E]">
@@ -564,7 +517,7 @@ export function BriefDashboard() {
               <section className="border border-[#26292E] bg-[#141619]">
                 <div className="flex items-center justify-between border-b border-[#26292E] px-4 py-2.5">
                   <span className="font-mono-num text-[11px] uppercase tracking-wider text-[#F3F4F6]">
-                    {fr ? "Actus Marché (Croisées Wallet)" : "Live Market News"}
+                    Live Market News
                   </span>
                   {showApi && (
                     <span className="font-mono-num text-[10px] text-[#14F195]">
@@ -603,7 +556,7 @@ export function BriefDashboard() {
               <section className="border border-[#26292E] bg-[#141619]">
                 <div className="flex items-center justify-between border-b border-[#26292E] px-4 py-2.5">
                   <span className="font-mono-num text-[11px] uppercase tracking-wider text-[#F3F4F6]">
-                    {fr ? "Insights CoinGecko" : "CoinGecko Analyst Insights"}
+                    CoinGecko Analyst Insights
                   </span>
                   {showApi && (
                     <span className="font-mono-num text-[10px] text-[#14F195]">

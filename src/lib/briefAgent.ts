@@ -12,7 +12,6 @@ export interface BriefSignal {
 
 export interface MorningBrief {
   engine: "gemini-2.5-flash" | "deterministic-analyst";
-  lang: "fr" | "en";
   headline: string;
   summary: string;
   longTailExposurePct: number;
@@ -36,10 +35,8 @@ function fmtPct(v: number | null): string {
 
 function buildDeterministicBrief(
   identity: ResolvedIdentity,
-  snapshot: MarketSnapshot,
-  lang: "fr" | "en"
+  snapshot: MarketSnapshot
 ): MorningBrief {
-  const fr = lang === "fr";
   const label = identity.domain
     ? identity.domain
     : `${identity.address.slice(0, 4)}...${identity.address.slice(-4)}`;
@@ -62,21 +59,13 @@ function buildDeterministicBrief(
   const matchedInsights = snapshot.insights.filter((i) => i.matchesWallet);
   const topSolPool = snapshot.solanaTrendingPools[0];
 
-  const headline = fr
-    ? `${label} : ${fmtUsd(snapshot.totalValueUsd)} suivis sur Solana (${longTailPct}% long-tail)`
-    : `${label}: ${fmtUsd(snapshot.totalValueUsd)} tracked on Solana (${longTailPct}% long-tail)`;
+  const headline = `${label}: ${fmtUsd(snapshot.totalValueUsd)} tracked on Solana (${longTailPct}% long-tail)`;
 
-  const summary = fr
-    ? `L'agent a scanné ${snapshot.totalHoldingsCount} positions on-chain sur Solana et croisé tes actifs avec les flux CoinGecko (news, insights, pools DEX Solana et top movers 24h). ${
-        topHolding
-          ? `Ta position principale est ${topHolding.symbol} (${fmtUsd(topHolding.valueUsd)}, ${fmtPct(topHolding.change24hPct)} sur 24h).`
-          : "Aucun actif valorisé au-dessus de $0.01 n'a été détecté sur cette adresse."
-      }`
-    : `The agent scanned ${snapshot.totalHoldingsCount} onchain Solana positions and cross-referenced your holdings against live CoinGecko feeds (news, analyst insights, Solana DEX pools, and 24h top movers). ${
-        topHolding
-          ? `Your largest holding is ${topHolding.symbol} (${fmtUsd(topHolding.valueUsd)}, ${fmtPct(topHolding.change24hPct)} in 24h).`
-          : "No holdings priced above $0.01 were found on this address."
-      }`;
+  const summary = `The agent scanned ${snapshot.totalHoldingsCount} onchain Solana positions and cross-referenced your holdings against live CoinGecko feeds (news, analyst insights, Solana DEX pools, and 24h top movers). ${
+    topHolding
+      ? `Your largest holding is ${topHolding.symbol} (${fmtUsd(topHolding.valueUsd)}, ${fmtPct(topHolding.change24hPct)} in 24h).`
+      : "No holdings priced above $0.01 were found on this address."
+  }`;
 
   const signals: BriefSignal[] = [];
 
@@ -85,12 +74,8 @@ function buildDeterministicBrief(
     signals.push({
       id: "wallet-driver",
       severity: up ? "opportunity" : "warning",
-      title: fr
-        ? `Moteur 24h du wallet : ${biggestMover.symbol} (${fmtPct(biggestMover.change24hPct)})`
-        : `24h Portfolio Driver: ${biggestMover.symbol} (${fmtPct(biggestMover.change24hPct)})`,
-      body: fr
-        ? `${biggestMover.name} représente ${fmtUsd(biggestMover.valueUsd)} dans ton portefeuille et affiche le plus fort mouvement sur 24h parmi tes actifs liquides.`
-        : `${biggestMover.name} represents ${fmtUsd(biggestMover.valueUsd)} in your wallet and is your biggest 24h mover among liquid holdings.`,
+      title: `24h Portfolio Driver: ${biggestMover.symbol} (${fmtPct(biggestMover.change24hPct)})`,
+      body: `${biggestMover.name} represents ${fmtUsd(biggestMover.valueUsd)} in your wallet and is your biggest 24h mover among liquid holdings.`,
       citationLabel: "Wallet Balances",
       citationEndpoint: `/onchain/wallets/${identity.address}/balances?networks=solana`,
     });
@@ -100,12 +85,8 @@ function buildDeterministicBrief(
     signals.push({
       id: "illiquid-risk",
       severity: "warning",
-      title: fr
-        ? `${snapshot.riskHoldingsCount} token(s) à faible liquidité détecté(s)`
-        : `${snapshot.riskHoldingsCount} low-liquidity token(s) flagged`,
-      body: fr
-        ? `Des tokens de ce wallet ont moins de $5,000 de liquidité DEX on-chain. Leur valorisation affichée peut être trompeuse (airdrops spam ou pools illiquides) : ne pas compter dessus pour un swap.`
-        : `Some tokens in this wallet have under $5,000 in onchain DEX liquidity. Displayed values may be unreliable (spam airdrops or thin pools) — exclude them from spendable liquidity.`,
+      title: `${snapshot.riskHoldingsCount} low-liquidity token(s) flagged`,
+      body: `Some tokens in this wallet have under $5,000 in onchain DEX liquidity. Displayed values may be unreliable (spam airdrops or thin pools) — exclude them from spendable liquidity.`,
       citationLabel: "Onchain Reserve Check",
       citationEndpoint: `/onchain/wallets/${identity.address}/balances?networks=solana`,
     });
@@ -113,12 +94,8 @@ function buildDeterministicBrief(
     signals.push({
       id: "allocation-split",
       severity: "info",
-      title: fr
-        ? `Exposition Long-Tail : ${longTailPct}% (${fmtUsd(snapshot.longTailValueUsd)})`
-        : `Long-Tail Exposure: ${longTailPct}% (${fmtUsd(snapshot.longTailValueUsd)})`,
-      body: fr
-        ? `Répartition entre actifs majeurs Solana (${fmtUsd(snapshot.coreValueUsd)}) et actifs long-tail liquides (${fmtUsd(snapshot.longTailValueUsd)}).`
-        : `Split between core Solana assets (${fmtUsd(snapshot.coreValueUsd)}) and liquid long-tail assets (${fmtUsd(snapshot.longTailValueUsd)}).`,
+      title: `Long-Tail Exposure: ${longTailPct}% (${fmtUsd(snapshot.longTailValueUsd)})`,
+      body: `Split between core Solana assets (${fmtUsd(snapshot.coreValueUsd)}) and liquid long-tail assets (${fmtUsd(snapshot.longTailValueUsd)}).`,
       citationLabel: "Wallet Balances",
       citationEndpoint: `/onchain/wallets/${identity.address}/balances?networks=solana`,
     });
@@ -137,9 +114,7 @@ function buildDeterministicBrief(
     signals.push({
       id: "news-overlap",
       severity: "info",
-      title: fr
-        ? `Actu directe sur tes actifs (${syms || "Solana"})`
-        : `Direct Market Intel for your holdings (${syms || "Solana"})`,
+      title: `Direct Market Intel for your holdings (${syms || "Solana"})`,
       body: firstNews
         ? `${firstNews.title} (${firstNews.sourceName}).`
         : `${firstInsight.title}: ${firstInsight.description}`,
@@ -152,24 +127,17 @@ function buildDeterministicBrief(
     signals.push({
       id: "solana-longtail-radar",
       severity: "opportunity",
-      title: fr
-        ? `Radar Long-Tail Solana : ${topSolPool.name} (${fmtPct(topSolPool.change24hPct)})`
-        : `Solana Long-Tail Radar: ${topSolPool.name} (${fmtPct(topSolPool.change24hPct)})`,
-      body: fr
-        ? `Pool DEX Solana en tendance en ce moment avec ${fmtUsd(topSolPool.volume24hUsd ?? 0)} de volume sur 24h et ${fmtUsd(topSolPool.reserveUsd ?? 0)} de liquidité on-chain.`
-        : `Top trending Solana DEX pool right now with ${fmtUsd(topSolPool.volume24hUsd ?? 0)} in 24h volume and ${fmtUsd(topSolPool.reserveUsd ?? 0)} in onchain liquidity.`,
+      title: `Solana Long-Tail Radar: ${topSolPool.name} (${fmtPct(topSolPool.change24hPct)})`,
+      body: `Top trending Solana DEX pool right now with ${fmtUsd(topSolPool.volume24hUsd ?? 0)} in 24h volume and ${fmtUsd(topSolPool.reserveUsd ?? 0)} in onchain liquidity.`,
       citationLabel: "Solana Trending Pools",
       citationEndpoint: "/onchain/networks/solana/trending_pools?include=base_token",
     });
   }
 
-  const shareText = fr
-    ? `Seeker Morning Brief (${label})\n- Valeur Solana : ${fmtUsd(snapshot.totalValueUsd)} (${longTailPct}% long-tail)\n${topHolding ? `- Top position : ${topHolding.symbol} (${fmtPct(topHolding.change24hPct)} 24h)\n` : ""}${topSolPool ? `- Radar DEX Solana : ${topSolPool.name} (${fmtPct(topSolPool.change24hPct)})\n` : ""}Data by Coingecko API`
-    : `Seeker Morning Brief (${label})\n- Solana Value: ${fmtUsd(snapshot.totalValueUsd)} (${longTailPct}% long-tail)\n${topHolding ? `- Top Holding: ${topHolding.symbol} (${fmtPct(topHolding.change24hPct)} 24h)\n` : ""}${topSolPool ? `- Solana DEX Radar: ${topSolPool.name} (${fmtPct(topSolPool.change24hPct)})\n` : ""}Data by Coingecko API`;
+  const shareText = `Seeker Morning Brief (${label})\n- Solana Value: ${fmtUsd(snapshot.totalValueUsd)} (${longTailPct}% long-tail)\n${topHolding ? `- Top Holding: ${topHolding.symbol} (${fmtPct(topHolding.change24hPct)} 24h)\n` : ""}${topSolPool ? `- Solana DEX Radar: ${topSolPool.name} (${fmtPct(topSolPool.change24hPct)})\n` : ""}Data by Coingecko API`;
 
   return {
     engine: "deterministic-analyst",
-    lang,
     headline,
     summary,
     longTailExposurePct: longTailPct,
@@ -181,10 +149,9 @@ function buildDeterministicBrief(
 
 export async function generateMorningBrief(
   identity: ResolvedIdentity,
-  snapshot: MarketSnapshot,
-  lang: "fr" | "en"
+  snapshot: MarketSnapshot
 ): Promise<MorningBrief> {
-  const fallback = buildDeterministicBrief(identity, snapshot, lang);
+  const fallback = buildDeterministicBrief(identity, snapshot);
   const geminiKey = process.env.GEMINI_API_KEY?.trim();
   if (!geminiKey) {
     return fallback;
@@ -225,11 +192,11 @@ export async function generateMorningBrief(
   };
 
   const prompt = `You are Seeker Brief Agent, a concise, grounded Solana portfolio & long-tail market analyst.
-Write in ${lang === "fr" ? "French" : "English"}.
+Write in clear, natural English.
 STRICT RULES:
 - Use ONLY numbers present in the JSON context below. Never invent prices, percentages, or claims.
 - Do not give financial advice.
-- Keep it crisp, plain-English (or plain-French), useful for a Solana Seeker user.
+- Keep it crisp and useful for a Solana Seeker user.
 - Return valid JSON with keys: "headline" (string, <= 110 chars), "summary" (string, 2-3 sentences), "signals" (array of 3 objects with keys: "id", "severity" ("info"|"opportunity"|"warning"), "title", "body", "citationLabel", "citationEndpoint").
 
 Context JSON:
