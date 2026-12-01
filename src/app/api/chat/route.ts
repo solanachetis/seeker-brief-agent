@@ -1,6 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import type { ApiTrace, MarketSnapshot, WalletHolding } from "@/lib/coingecko";
 import { auditSolanaToken, type TokenAuditResult } from "@/lib/tokenAudit";
+import {
+  BadRequestError,
+  PayloadTooLargeError,
+  checkRateLimit,
+  getClientIp,
+  isAllowedOrigin,
+  isValidMintInput,
+  readSafeJsonBody,
+  sanitizeCoinGeckoId,
+} from "@/lib/security";
 
 interface ChatRequest {
   question?: string;
@@ -141,27 +151,55 @@ function buildDeterministicAnswer(
 }
 
 export async function POST(request: NextRequest) {
+  if (!isAllowedOrigin(request)) {
+    return NextResponse.json({ error: "Forbidden origin." }, { status: 403 });
+  }
+
+  const ip = getClientIp(request.headers);
+  const rl = checkRateLimit(`chat:${ip}`, 20, 60_000);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: "Too many chat requests. Please wait a moment." },
+      { status: 429, headers: { "Retry-After": String(rl.retryAfterSec) } }
+    );
+  }
+
   try {
-    const body = (await request.json()) as ChatRequest;
-    const question = (body.question || "").trim();
+    const body = await readSafeJsonBody<ChatRequest>(request, 65_536);
+    const question =
+      typeof body.question === "string" ? body.question.trim() : "";
     const snapshot = body.snapshot;
 
-    if (!question || !snapshot) {
+    if (
+      !question ||
+      question.length > 400 ||
+      !snapshot ||
+      typeof snapshot !== "object" ||
+      !Array.isArray(snapshot.holdings)
+    ) {
       return NextResponse.json(
-        { error: "Both question and active wallet snapshot are required." },
+        {
+          error:
+            "Valid question (max 400 chars) and active wallet snapshot are required.",
+        },
         { status: 400 }
       );
     }
 
-    const targetToken = pickTargetToken(question, snapshot.holdings);
+    const safeHoldings = snapshot.holdings.slice(0, 15);
+    const targetToken = pickTargetToken(question, safeHoldings);
     let audit: TokenAuditResult | null = null;
     let toolTraces: ApiTrace[] = [];
 
-    if (targetToken && targetToken.address) {
+    if (
+      targetToken &&
+      typeof targetToken.address === "string" &&
+      isValidMintInput(targetToken.address)
+    ) {
       try {
         audit = await auditSolanaToken(
           targetToken.address,
-          targetToken.coingeckoCoinId
+          sanitizeCoinGeckoId(targetToken.coingeckoCoinId)
         );
         toolTraces = audit.traces;
       } catch {
@@ -218,13 +256,14 @@ ${audit ? JSON.stringify(audit) : "null"}`;
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 18_000);
       const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${encodeURIComponent(
-          geminiKey
-        )}`,
+        "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent",
         {
           method: "POST",
           signal: controller.signal,
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": geminiKey,
+          },
           body: JSON.stringify({
             contents: [{ parts: [{ text: prompt }] }],
             generationConfig: {
@@ -274,8 +313,15 @@ ${audit ? JSON.stringify(audit) : "null"}`;
       headers: { "Cache-Control": "no-store" },
     });
   } catch (err) {
-    const message =
-      err instanceof Error ? err.message : "Agent chat request failed.";
-    return NextResponse.json({ error: message }, { status: 500 });
+    if (err instanceof PayloadTooLargeError) {
+      return NextResponse.json({ error: err.message }, { status: 413 });
+    }
+    if (err instanceof BadRequestError) {
+      return NextResponse.json({ error: err.message }, { status: 400 });
+    }
+    return NextResponse.json(
+      { error: "Agent chat request failed." },
+      { status: 500 }
+    );
   }
 }

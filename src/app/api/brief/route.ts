@@ -2,13 +2,39 @@ import { NextRequest, NextResponse } from "next/server";
 import { resolveSolanaInput } from "@/lib/solanaIdentity";
 import { gatherMarketSnapshot } from "@/lib/coingecko";
 import { generateMorningBrief } from "@/lib/briefAgent";
+import {
+  BadRequestError,
+  PayloadTooLargeError,
+  checkRateLimit,
+  getClientIp,
+  isAllowedOrigin,
+  readSafeJsonBody,
+  redactSensitiveText,
+} from "@/lib/security";
 
 export async function POST(request: NextRequest) {
+  if (!isAllowedOrigin(request)) {
+    return NextResponse.json({ error: "Forbidden origin." }, { status: 403 });
+  }
+
+  const ip = getClientIp(request.headers);
+  const rl = checkRateLimit(`brief:${ip}`, 15, 60_000);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: "Too many brief requests. Please wait a moment." },
+      { status: 429, headers: { "Retry-After": String(rl.retryAfterSec) } }
+    );
+  }
+
   try {
-    const body = (await request.json()) as {
-      wallet?: string;
-    };
-    const rawWallet = (body.wallet || "").trim();
+    const body = await readSafeJsonBody<{ wallet?: string }>(request, 4_096);
+    const rawWallet = typeof body.wallet === "string" ? body.wallet.trim() : "";
+    if (!rawWallet || rawWallet.length > 120) {
+      return NextResponse.json(
+        { error: "Valid Solana wallet address or .skr domain required." },
+        { status: 400 }
+      );
+    }
 
     const identity = await resolveSolanaInput(rawWallet);
     const snapshot = await gatherMarketSnapshot(identity.address);
@@ -19,9 +45,23 @@ export async function POST(request: NextRequest) {
       { headers: { "Cache-Control": "no-store" } }
     );
   } catch (err) {
-    const message =
+    if (err instanceof PayloadTooLargeError) {
+      return NextResponse.json({ error: err.message }, { status: 413 });
+    }
+    if (err instanceof BadRequestError) {
+      return NextResponse.json({ error: err.message }, { status: 400 });
+    }
+    const rawMsg =
       err instanceof Error ? err.message : "Failed to generate morning brief.";
-    const status = message.includes("COINGECKO_API_KEY") ? 500 : 400;
-    return NextResponse.json({ error: message }, { status });
+    if (rawMsg.includes("COINGECKO_API_KEY")) {
+      return NextResponse.json(
+        { error: "Server configuration error: missing market data key." },
+        { status: 500 }
+      );
+    }
+    return NextResponse.json(
+      { error: redactSensitiveText(rawMsg) },
+      { status: 400 }
+    );
   }
 }

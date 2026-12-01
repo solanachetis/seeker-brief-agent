@@ -728,9 +728,13 @@ export function BriefDashboard() {
                   {data.snapshot.news.slice(0, 5).map((item, idx) => (
                     <a
                       key={`${item.url}-${idx}`}
-                      href={item.url}
+                      href={
+                        /^https?:\/\//i.test(item.url)
+                          ? item.url
+                          : "https://www.coingecko.com"
+                      }
                       target="_blank"
-                      rel="noreferrer"
+                      rel="noopener noreferrer"
                       className="block p-3 transition hover:bg-[#191C20]"
                     >
                       <div className="flex items-start justify-between gap-2">

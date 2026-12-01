@@ -1,4 +1,5 @@
 import { fetchNativeSolStaking } from "./solanaStaking";
+import { safeHttpUrl } from "./security";
 
 const COINGECKO_PRO_BASE = "https://pro-api.coingecko.com/api/v3";
 
@@ -575,7 +576,7 @@ export async function gatherMarketSnapshot(
       const matchedSymbols = matchCoins(related, n.title || "");
       return {
         title: n.title || "Untitled",
-        url: n.url || "https://www.coingecko.com",
+        url: safeHttpUrl(n.url) || "https://www.coingecko.com",
         sourceName: n.source_name || n.author || "CoinGecko News",
         postedAt: n.posted_at || new Date().toISOString(),
         relatedCoinIds: related,

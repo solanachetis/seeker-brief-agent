@@ -1,4 +1,9 @@
 import type { ApiTrace } from "./coingecko";
+import {
+  safeHttpUrl,
+  safeTwitterHandle,
+  sanitizeCoinGeckoId,
+} from "./security";
 
 const COINGECKO_PRO_BASE = "https://pro-api.coingecko.com/api/v3";
 
@@ -207,8 +212,8 @@ export async function auditSolanaToken(
 
   const info = rawInfo?.data?.attributes;
   const resolvedCoinId =
-    info?.coingecko_coin_id ||
-    knownCoinId ||
+    sanitizeCoinGeckoId(info?.coingecko_coin_id) ||
+    sanitizeCoinGeckoId(knownCoinId) ||
     (mint === WSOL_MINT ? "solana" : null);
 
   let sparkline7d: number[] = [];
@@ -271,15 +276,22 @@ export async function auditSolanaToken(
       sellCount: toNum(t.total_sell_count),
     }));
 
+  const safeWebsites = Array.isArray(info?.websites)
+    ? info.websites
+        .map((w) => safeHttpUrl(w))
+        .filter((w): w is string => Boolean(w))
+        .slice(0, 2)
+    : [];
+
   return {
     mint,
     name: info?.name || "Solana Token",
     symbol: info?.symbol || "TOKEN",
-    imageUrl: info?.image_url || null,
+    imageUrl: safeHttpUrl(info?.image_url),
     coingeckoCoinId: resolvedCoinId,
     gtScore: toNullableNum(info?.gt_score),
-    websites: Array.isArray(info?.websites) ? info.websites.slice(0, 2) : [],
-    twitterHandle: info?.twitter_handle || null,
+    websites: safeWebsites,
+    twitterHandle: safeTwitterHandle(info?.twitter_handle),
     description: info?.description ? info.description.slice(0, 280) : null,
     top5ConcentrationPct: Math.round(top5ConcentrationPct * 100) / 100,
     top10ConcentrationPct: Math.round(top10ConcentrationPct * 100) / 100,

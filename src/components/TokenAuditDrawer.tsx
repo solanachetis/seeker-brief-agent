@@ -314,28 +314,30 @@ export function TokenAuditDrawer({
                   </strong>
                 </span>
                 <div className="flex items-center gap-3">
-                  {audit.twitterHandle && (
-                    <a
-                      href={`https://x.com/${audit.twitterHandle}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1 text-[#14F195] hover:underline"
-                    >
-                      @{audit.twitterHandle}
-                      <ExternalLink className="h-3 w-3" />
-                    </a>
-                  )}
-                  {audit.websites[0] && (
-                    <a
-                      href={audit.websites[0]}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1 text-[#14F195] hover:underline"
-                    >
-                      Website
-                      <ExternalLink className="h-3 w-3" />
-                    </a>
-                  )}
+                  {audit.twitterHandle &&
+                    /^[A-Za-z0-9_]{1,15}$/.test(audit.twitterHandle) && (
+                      <a
+                        href={`https://x.com/${audit.twitterHandle}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-[#14F195] hover:underline"
+                      >
+                        @{audit.twitterHandle}
+                        <ExternalLink className="h-3 w-3" />
+                      </a>
+                    )}
+                  {audit.websites[0] &&
+                    /^https?:\/\//i.test(audit.websites[0]) && (
+                      <a
+                        href={audit.websites[0]}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-[#14F195] hover:underline"
+                      >
+                        Website
+                        <ExternalLink className="h-3 w-3" />
+                      </a>
+                    )}
                 </div>
               </div>
 

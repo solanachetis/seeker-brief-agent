@@ -33,7 +33,7 @@ export async function resolveSolanaInput(rawInput: string): Promise<ResolvedIden
   }
 
   const normalized = input.toLowerCase();
-  if (!normalized.includes(".")) {
+  if (!/^[a-z0-9-]{1,64}\.[a-z0-9]{2,16}$/.test(normalized)) {
     throw new Error(
       "Invalid Solana address. Paste a base58 address or a .skr domain (e.g. name.skr)."
     );
@@ -58,7 +58,11 @@ export async function resolveSolanaInput(rawInput: string): Promise<ResolvedIden
       resolutionSource: "alldomains-mainnet",
     };
   } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err);
-    throw new Error(`Unable to resolve domain "${normalized}": ${msg}`);
+    if (err instanceof Error && err.message.includes("was not found")) {
+      throw err;
+    }
+    throw new Error(
+      `Unable to resolve domain "${normalized}" on Solana Mainnet.`
+    );
   }
 }
