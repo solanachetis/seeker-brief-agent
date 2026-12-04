@@ -1,3 +1,5 @@
+import { getSolanaRpcUrl } from "./solanaRpc";
+
 export interface NativeStakeSummary {
   stakedSol: number;
   stakeAccountsCount: number;
@@ -64,8 +66,7 @@ export async function fetchNativeSolStaking(
   walletAddress: string
 ): Promise<NativeStakeSummary> {
   const started = Date.now();
-  const rpcUrl =
-    process.env.SOLANA_RPC_URL?.trim() || "https://api.mainnet-beta.solana.com";
+  const rpcUrl = getSolanaRpcUrl();
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 5000);
 

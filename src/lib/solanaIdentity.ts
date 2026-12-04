@@ -1,5 +1,6 @@
 import { Connection, PublicKey } from "@solana/web3.js";
 import { TldParser } from "@onsol/tldparser";
+import { getSolanaRpcUrl } from "./solanaRpc";
 
 export interface ResolvedIdentity {
   input: string;
@@ -40,8 +41,7 @@ export async function resolveSolanaInput(rawInput: string): Promise<ResolvedIden
   }
 
   // .skr Seeker ID domains live exclusively on Solana Mainnet (AllDomains ANS).
-  const rpcUrl =
-    process.env.SOLANA_RPC_URL?.trim() || "https://api.mainnet-beta.solana.com";
+  const rpcUrl = getSolanaRpcUrl();
   const connection = new Connection(rpcUrl, "confirmed");
   const parser = new TldParser(connection);
 
