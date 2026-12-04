@@ -14,7 +14,7 @@
 
 - **Solana Wallet & `.skr` Seeker ID Resolution**: Accepts base58 addresses or `.skr` domains resolved directly on Solana Mainnet via AllDomains (`@onsol/tldparser`).
 - **Core vs Long-Tail & Liquidity Risk Audit**: Splits holdings into **Core Solana**, **Liquid Long-Tail**, and **Thin-Liquidity Risk** (`< $5,000` onchain DEX reserve) so users aren't misled by spoofed airdrop dust.
-- **11-Endpoint Live CoinGecko Analyst Pipeline**:
+- **12-Endpoint Live CoinGecko Analyst Pipeline** (8 for the brief, 4 for the token audit):
   1. `GET /onchain/wallets/{address}/balances?networks=solana`
   2. `GET /onchain/wallets/{address}/pnl?networks=solana`
   3. `GET /news?page=1`
@@ -26,6 +26,7 @@
   9. `GET /onchain/networks/solana/tokens/{address}/top_holders?holders=10`
   10. `GET /onchain/networks/solana/tokens/{address}/top_traders?traders=5`
   11. `GET /coins/{id}/market_chart?vs_currency=usd&days=7`
+  12. `GET /coins/markets?vs_currency=usd&category=tokenized-stock` (Tokenized Stocks & RWA Pulse)
 - **1-Click Long-Tail Token Audit Drawer**: Click any holding to inspect whale concentration (Top 5 & Top 10), smart-money top traders PnL, GT Score, and a 7-day price sparkline.
 - **Interactive Tool-Calling Agent Chat**: Ask follow-up questions about risk, trending Solana DEX pools, or any specific token in the wallet to trigger live CoinGecko audit tool calls with cited endpoints.
 - **Grounded AI Synthesis**: Uses Gemini (`gemini-3.8-flash`) when `GEMINI_API_KEY` is provided, with an automatic deterministic analyst fallback so the app works out-of-the-box with zero hallucinations.
@@ -50,6 +51,10 @@ Open [http://localhost:3000](http://localhost:3000).
 npx wrangler secret put COINGECKO_API_KEY
 # Optional:
 npx wrangler secret put GEMINI_API_KEY
+# Recommended: dedicated Solana RPC (e.g. Helius). The public mainnet RPC
+# returns 403 to Cloudflare Workers for getProgramAccounts, so native
+# staking and .skr resolution need a dedicated endpoint in production.
+npx wrangler secret put SOLANA_RPC_URL
 npm run cf:deploy
 ```
 

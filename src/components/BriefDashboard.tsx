@@ -47,6 +47,7 @@ const SAMPLE_WALLETS = [
 
 function fmtUsd(v: number | null | undefined): string {
   if (v === null || v === undefined || !Number.isFinite(v)) return "—";
+  if (Math.abs(v) >= 1_000_000_000) return `$${(v / 1_000_000_000).toFixed(2)}B`;
   if (Math.abs(v) >= 1_000_000) return `$${(v / 1_000_000).toFixed(2)}M`;
   if (Math.abs(v) >= 1_000) return `$${(v / 1_000).toFixed(2)}K`;
   if (Math.abs(v) >= 1) return `$${v.toFixed(2)}`;
@@ -369,7 +370,7 @@ export function BriefDashboard() {
           <section className="mt-6 border border-[#26292E] bg-[#141619] p-6">
             <div className="flex items-center gap-3 font-mono-num text-xs text-[#14F195]">
               <Loader2 className="h-4 w-4 animate-spin" />
-              Querying 7 live CoinGecko Pro Analyst endpoints for Solana wallet...
+              Querying 8 live CoinGecko Pro Analyst endpoints for Solana wallet...
             </div>
           </section>
         )}
@@ -450,12 +451,25 @@ export function BriefDashboard() {
                     <div className="font-mono-num text-[10px] uppercase tracking-wider text-[#9CA3AF]">
                       Wallet PnL (Realized)
                     </div>
-                    <div className="mt-1 font-mono-num text-lg font-semibold text-[#F3F4F6]">
-                      {fmtUsd(data.snapshot.pnl.totalRealizedPnlUsd)}
-                    </div>
-                    <div className="font-mono-num text-[11px] text-[#6B7280]">
-                      Unrealized: {fmtUsd(data.snapshot.pnl.totalUnrealizedPnlUsd)}
-                    </div>
+                    {data.snapshot.pnl.totalTokensTracked > 0 ? (
+                      <>
+                        <div className="mt-1 font-mono-num text-lg font-semibold text-[#F3F4F6]">
+                          {fmtUsd(data.snapshot.pnl.totalRealizedPnlUsd)}
+                        </div>
+                        <div className="font-mono-num text-[11px] text-[#6B7280]">
+                          Unrealized: {fmtUsd(data.snapshot.pnl.totalUnrealizedPnlUsd)}
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        <div className="mt-1 font-mono-num text-lg font-semibold text-[#6B7280]">
+                          —
+                        </div>
+                        <div className="font-mono-num text-[11px] text-[#6B7280]">
+                          No DEX trades tracked
+                        </div>
+                      </>
+                    )}
                   </div>
 
                   <div className="p-3">

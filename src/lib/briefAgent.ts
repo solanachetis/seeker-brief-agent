@@ -22,6 +22,7 @@ export interface MorningBrief {
 
 function fmtUsd(v: number): string {
   if (!Number.isFinite(v)) return "$0";
+  if (Math.abs(v) >= 1_000_000_000) return `$${(v / 1_000_000_000).toFixed(2)}B`;
   if (Math.abs(v) >= 1_000_000) return `$${(v / 1_000_000).toFixed(2)}M`;
   if (Math.abs(v) >= 1_000) return `$${(v / 1_000).toFixed(2)}K`;
   if (Math.abs(v) >= 1) return `$${v.toFixed(2)}`;
@@ -157,27 +158,35 @@ export async function generateMorningBrief(
     return fallback;
   }
 
+  // Round every figure before it reaches the model so the brief never shows
+  // raw floats like "$154,750.511471446" or "-12.3638239183696%".
+  const r2 = (v: number | null | undefined) =>
+    typeof v === "number" && Number.isFinite(v) ? Math.round(v * 100) / 100 : v;
+
   const compactContext = {
     wallet: identity.domain || identity.address,
-    totalValueUsd: snapshot.totalValueUsd,
-    coreValueUsd: snapshot.coreValueUsd,
-    longTailValueUsd: snapshot.longTailValueUsd,
-    stakedSol: snapshot.stakedSol,
-    stakedSolUsd: snapshot.stakedSolUsd,
+    totalValueUsd: r2(snapshot.totalValueUsd),
+    coreValueUsd: r2(snapshot.coreValueUsd),
+    longTailValueUsd: r2(snapshot.longTailValueUsd),
+    stakedSol: r2(snapshot.stakedSol),
+    stakedSolUsd: r2(snapshot.stakedSolUsd),
     stakeAccountsCount: snapshot.stakeAccountsCount,
     riskHoldingsCount: snapshot.riskHoldingsCount,
     healthScore: snapshot.health,
     topHoldings: snapshot.holdings.slice(0, 6).map((h) => ({
       symbol: h.symbol,
-      valueUsd: Number(h.valueUsd.toFixed(2)),
-      change24hPct: h.change24hPct,
+      valueUsd: r2(h.valueUsd),
+      change24hPct: r2(h.change24hPct),
       tier: h.tier,
-      liquidityUsd: h.liquidityUsd,
+      liquidityUsd: r2(h.liquidityUsd),
     })),
-    pnl: {
-      realizedUsd: snapshot.pnl.totalRealizedPnlUsd,
-      unrealizedUsd: snapshot.pnl.totalUnrealizedPnlUsd,
-    },
+    pnl:
+      snapshot.pnl.totalTokensTracked > 0
+        ? {
+            realizedUsd: r2(snapshot.pnl.totalRealizedPnlUsd),
+            unrealizedUsd: r2(snapshot.pnl.totalUnrealizedPnlUsd),
+          }
+        : { note: "No DEX trades tracked for this wallet; do not mention PnL." },
     news: snapshot.news.slice(0, 4).map((n) => ({
       title: n.title,
       source: n.sourceName,
@@ -190,8 +199,8 @@ export async function generateMorningBrief(
     })),
     solanaTrendingPools: snapshot.solanaTrendingPools.slice(0, 3).map((p) => ({
       name: p.name,
-      change24hPct: p.change24hPct,
-      volume24hUsd: p.volume24hUsd,
+      change24hPct: r2(p.change24hPct),
+      volume24hUsd: r2(p.volume24hUsd),
     })),
   };
 
@@ -199,6 +208,7 @@ export async function generateMorningBrief(
 Write in clear, natural English.
 STRICT RULES:
 - Use ONLY numbers present in the JSON context below. Never invent prices, percentages, or claims.
+- Format USD amounts with thousands separators and at most 2 decimals (e.g. $154,750.51) and percentages with at most 2 decimals (e.g. -12.36%).
 - Do not give financial advice.
 - Keep it crisp and useful for a Solana Seeker user.
 - Return valid JSON with keys: "headline" (string, <= 110 chars), "summary" (string, 2-3 sentences), "signals" (array of 3 objects with keys: "id", "severity" ("info"|"opportunity"|"warning"), "title", "body", "citationLabel", "citationEndpoint").
