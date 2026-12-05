@@ -42,10 +42,10 @@ import {
 type Panel = "send" | "receive" | "swap" | null;
 
 const btnPrimary =
-  "flex min-h-[44px] items-center justify-center gap-1.5 border border-[#14F195] bg-[#14F195] px-3 py-2 font-mono-num text-xs font-semibold uppercase tracking-wider text-[#0D0E10] transition hover:bg-[#2ef5a3] disabled:cursor-not-allowed disabled:opacity-50";
+  "flex min-h-[44px] items-center justify-center gap-1.5 rounded-full border border-white bg-white px-3 py-2 font-mono-num text-xs font-semibold uppercase tracking-wider text-[#1A1240] transition hover:bg-[#E9E4FF] disabled:cursor-not-allowed disabled:opacity-50";
 const inputCls =
-  "min-h-[44px] w-full border border-[#26292E] bg-[#0D0E10] px-3 py-2 font-mono-num text-sm text-[#F3F4F6] outline-none placeholder:text-[#6B7280] focus:border-[#14F195]";
-const labelCls = "mb-1 block font-mono-num text-[10px] uppercase tracking-wider text-[#9CA3AF]";
+  "min-h-[44px] w-full rounded-xl border border-white/10 bg-black/20 px-3 py-2 font-mono-num text-sm text-white outline-none placeholder:text-[#8189B3] focus:border-[#14F195]";
+const labelCls = "mb-1 block font-mono-num text-[10px] uppercase tracking-wider text-[#B4BAD9]";
 
 function usdOf(t: WalletToken | undefined): number | null {
   if (!t || t.priceUsd == null) return null;
@@ -105,7 +105,7 @@ function Modal({
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="max-h-[90vh] w-full max-w-md overflow-y-auto border border-[#26292E] bg-[#141619] p-4 pb-6"
+        className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-[28px] border border-white/10 bg-[#1B1F45] p-5 pb-8 sm:rounded-[28px]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-4 flex items-center justify-between">
@@ -114,7 +114,7 @@ function Modal({
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="-mr-2 flex h-11 w-11 items-center justify-center text-[#9CA3AF] hover:text-white"
+            className="-mr-2 flex h-11 w-11 items-center justify-center text-[#B4BAD9] hover:text-white"
           >
             <X className="h-5 w-5" />
           </button>
@@ -174,7 +174,7 @@ function ReceivePanel({ address, onClose }: { address: string; onClose: () => vo
             <Loader2 className="h-5 w-5 animate-spin text-[#14F195]" />
           </div>
         )}
-        <p className="break-all text-center font-mono-num text-xs text-[#F3F4F6]">{address}</p>
+        <p className="break-all text-center font-mono-num text-xs text-white">{address}</p>
         <button
           type="button"
           className={btnPrimary}
@@ -188,7 +188,7 @@ function ReceivePanel({ address, onClose }: { address: string; onClose: () => vo
           {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
           {copied ? "Copied" : "Copy address"}
         </button>
-        <p className="text-center text-[11px] text-[#6B7280]">
+        <p className="text-center text-[11px] text-[#8189B3]">
           Only send Solana (SOL or SPL tokens) to this address.
         </p>
       </div>
@@ -349,26 +349,26 @@ function SendPanel({
 
       {(step === "review" || step === "sending") && resolved && token && (
         <div className="space-y-3">
-          <div className="border border-[#26292E] bg-[#0D0E10] p-3 font-mono-num text-xs">
+          <div className="rounded-xl border border-white/10 bg-black/20 p-3 font-mono-num text-xs">
             <div className="flex justify-between">
-              <span className="text-[#9CA3AF]">Send</span>
+              <span className="text-[#B4BAD9]">Send</span>
               <span>
                 {amount} {token.symbol}
               </span>
             </div>
             <div className="mt-2 flex justify-between gap-3">
-              <span className="text-[#9CA3AF]">To</span>
+              <span className="text-[#B4BAD9]">To</span>
               <span className="break-all text-right">
                 {resolved.domain ? `${resolved.domain} · ` : ""}
                 {resolved.address}
               </span>
             </div>
             <div className="mt-2 flex justify-between">
-              <span className="text-[#9CA3AF]">Network</span>
+              <span className="text-[#B4BAD9]">Network</span>
               <span>Solana mainnet</span>
             </div>
           </div>
-          <p className="text-[11px] text-[#9CA3AF]">
+          <p className="text-[11px] text-[#B4BAD9]">
             Your Seeker wallet will ask you to approve. Solana transfers cannot be reversed.
           </p>
           {warning && <p className="font-mono-num text-xs text-[#F59E0B]">{warning}</p>}
@@ -379,7 +379,7 @@ function SendPanel({
             <div className="flex gap-2">
               <button
                 type="button"
-                className="flex-1 border border-[#26292E] px-3 py-2 font-mono-num text-xs uppercase text-[#9CA3AF] hover:text-white"
+                className="flex-1 border border-white/10 px-3 py-2 font-mono-num text-xs uppercase text-[#B4BAD9] hover:text-white"
                 disabled={step === "sending"}
                 onClick={() => setStep("form")}
               >
@@ -649,9 +649,9 @@ function SwapPanel({
           )}
         </div>
 
-        <div className="border border-[#26292E] bg-[#0D0E10] p-3 font-mono-num text-xs">
+        <div className="rounded-xl border border-white/10 bg-black/20 p-3 font-mono-num text-xs">
           <div className="flex justify-between">
-            <span className="text-[#9CA3AF]">You receive (est.)</span>
+            <span className="text-[#B4BAD9]">You receive (est.)</span>
             <span>
               {quoting ? (
                 <Loader2 className="inline h-3.5 w-3.5 animate-spin text-[#14F195]" />
@@ -663,7 +663,7 @@ function SwapPanel({
             </span>
           </div>
           {quote?.outUsdValue != null && (
-            <div className="mt-1 flex justify-between text-[#9CA3AF]">
+            <div className="mt-1 flex justify-between text-[#B4BAD9]">
               <span>Value</span>
               <span>{fmtUsd(Number(quote.outUsdValue))}</span>
             </div>
@@ -671,7 +671,7 @@ function SwapPanel({
           {impact != null && Number.isFinite(impact) && (
             <div
               className={`mt-1 flex justify-between ${
-                Math.abs(impact) > 1 ? "text-[#F59E0B]" : "text-[#9CA3AF]"
+                Math.abs(impact) > 1 ? "text-[#F59E0B]" : "text-[#B4BAD9]"
               }`}
             >
               <span>Price impact</span>
@@ -679,7 +679,7 @@ function SwapPanel({
             </div>
           )}
           {quote?.router && (
-            <div className="mt-1 flex justify-between text-[#6B7280]">
+            <div className="mt-1 flex justify-between text-[#8189B3]">
               <span>Route</span>
               <span>Jupiter · {quote.router}</span>
             </div>
@@ -704,7 +704,7 @@ function SwapPanel({
             Swap in wallet
           </button>
         )}
-        <p className="text-[11px] text-[#6B7280]">
+        <p className="text-[11px] text-[#8189B3]">
           Best route by Jupiter. Your Seeker wallet signs; this app never holds your keys.
         </p>
       </div>
@@ -767,13 +767,13 @@ export function WalletActions({
 
   if (!connected || !publicKey) {
     return (
-      <section className="mb-6 border border-[#26292E] bg-[#141619] p-4">
+      <section className="mb-4 overflow-hidden rounded-[24px] border border-white/10 bg-white/[0.07] p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="font-mono-num text-[11px] uppercase tracking-wider text-[#9CA3AF]">
+            <p className="font-mono-num text-[11px] uppercase tracking-wider text-[#B4BAD9]">
               Your Seeker wallet
             </p>
-            <p className="mt-1 text-sm text-[#F3F4F6]">
+            <p className="mt-1 text-sm text-white">
               Connect to send, receive and swap — with AI alerts on everything that moves.
             </p>
           </div>
@@ -794,17 +794,23 @@ export function WalletActions({
   const address = publicKey.toBase58();
 
   return (
-    <section className="mb-6 border border-[#14F195]/40 bg-[#141619] p-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <p className="font-mono-num text-[11px] uppercase tracking-wider text-[#9CA3AF]">
-            Your Seeker wallet · {address.slice(0, 4)}…{address.slice(-4)}
+    <section className="mb-4 rounded-[24px] bg-white/[0.08] p-4 backdrop-blur">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-xs text-[#B4BAD9]">
+            My wallet · {address.slice(0, 4)}…{address.slice(-4)}
           </p>
-          <p className="mt-1 font-mono-num text-2xl font-semibold text-[#F3F4F6]">
-            {sol ? `${formatAmount(sol.uiAmount)} SOL` : loading ? "…" : "—"}
+          <p className="mt-1 text-[32px] font-bold leading-tight text-white">
+            {totalUsd != null
+              ? fmtUsd(totalUsd)
+              : sol
+                ? `${formatAmount(sol.uiAmount)} SOL`
+                : loading
+                  ? "…"
+                  : "—"}
           </p>
-          <p className="font-mono-num text-xs text-[#9CA3AF]">
-            {totalUsd != null ? `≈ ${fmtUsd(totalUsd)} · ` : ""}
+          <p className="text-xs text-[#B4BAD9]">
+            {sol && totalUsd != null ? `${formatAmount(sol.uiAmount)} SOL · ` : ""}
             {tokens ? `${tokens.length} asset${tokens.length > 1 ? "s" : ""}` : ""}
           </p>
         </div>
@@ -812,36 +818,34 @@ export function WalletActions({
           type="button"
           onClick={() => void refresh()}
           aria-label="Refresh balances"
-          className="-mr-2 -mt-2 flex h-11 w-11 items-center justify-center text-[#9CA3AF] hover:text-white"
+          className="-mr-2 -mt-2 flex h-11 w-11 items-center justify-center rounded-full text-[#B4BAD9] hover:text-white"
           disabled={loading}
         >
           <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
         </button>
       </div>
 
-      <div className="mt-4 grid grid-cols-3 gap-2">
-        <button
-          type="button"
-          className={btnPrimary}
-          disabled={!tokens}
-          onClick={() => setPanel("send")}
-        >
-          <Send className="h-4 w-4" />
-          Send
-        </button>
-        <button type="button" className={btnPrimary} onClick={() => setPanel("receive")}>
-          <ArrowDownToLine className="h-4 w-4" />
-          Receive
-        </button>
-        <button
-          type="button"
-          className={btnPrimary}
-          disabled={!tokens}
-          onClick={() => setPanel("swap")}
-        >
-          <ArrowLeftRight className="h-4 w-4" />
-          Swap
-        </button>
+      <div className="mt-4 flex justify-around">
+        {(
+          [
+            { key: "send", label: "Send", Icon: Send, needsTokens: true },
+            { key: "receive", label: "Receive", Icon: ArrowDownToLine, needsTokens: false },
+            { key: "swap", label: "Swap", Icon: ArrowLeftRight, needsTokens: true },
+          ] as const
+        ).map(({ key, label, Icon, needsTokens }) => (
+          <button
+            key={key}
+            type="button"
+            disabled={needsTokens && !tokens}
+            onClick={() => setPanel(key)}
+            className="flex min-w-[72px] flex-col items-center gap-1.5 text-xs text-white disabled:opacity-50"
+          >
+            <span className="flex h-[58px] w-[58px] items-center justify-center rounded-full bg-white text-[#1A1240] shadow-md transition active:scale-95">
+              <Icon className="h-6 w-6" />
+            </span>
+            {label}
+          </button>
+        ))}
       </div>
       {error && <p className="mt-2 font-mono-num text-xs text-[#F87171]">{error}</p>}
 

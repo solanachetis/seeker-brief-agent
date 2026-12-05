@@ -22,6 +22,7 @@ import {
   Newspaper,
   Bot,
   FileText,
+  Sun,
 } from "lucide-react";
 import { SeekerConnectWalletName } from "./SolanaWalletProvider";
 import type { MarketSnapshot, WalletHolding } from "@/lib/coingecko";
@@ -31,6 +32,7 @@ import type { TokenAuditResult } from "@/lib/tokenAudit";
 import { TokenAuditDrawer } from "./TokenAuditDrawer";
 import { AgentChatPanel } from "./AgentChatPanel";
 import { WalletActions } from "./WalletActions";
+import { SolanaWeather } from "./SolanaWeather";
 
 interface BriefResponse {
   identity: ResolvedIdentity;
@@ -67,7 +69,7 @@ function fmtPct(v: number | null | undefined): string {
 type AppTab = "wallet" | "brief" | "market" | "agent";
 
 const APP_TABS: Array<{ id: AppTab; label: string; Icon: typeof Wallet }> = [
-  { id: "wallet", label: "Wallet", Icon: Wallet },
+  { id: "wallet", label: "Today", Icon: Sun },
   { id: "brief", label: "Brief", Icon: FileText },
   { id: "market", label: "Market", Icon: Newspaper },
   { id: "agent", label: "Agent", Icon: Bot },
@@ -90,7 +92,7 @@ export function BriefDashboard() {
 
   const [walletInput, setWalletInput] = useState(SAMPLE_WALLETS[0].address);
   const [showApi, setShowApi] = useState(true);
-  const [tab, setTab] = useState<AppTab>("brief");
+  const [tab, setTab] = useState<AppTab>("wallet");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [data, setData] = useState<BriefResponse | null>(null);
@@ -222,25 +224,25 @@ export function BriefDashboard() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0D0E10] text-[#F3F4F6]">
+    <div className="min-h-screen bg-black/20 text-white">
       {/* Top Specification Bar */}
-      <header className="border-b border-[#26292E] bg-[#141619]">
+      <header className="border-b border-white/10 bg-[#120D33]/70 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2 sm:py-3">
           <div className="flex min-w-0 items-center gap-3">
-            <div className="flex h-7 w-7 items-center justify-center border border-[#14F195] bg-[#0D0E10] text-[#14F195]">
+            <div className="flex h-7 w-7 items-center justify-center rounded-lg border border-[#14F195] bg-black/20 text-[#14F195]">
               <Terminal className="h-4 w-4" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="font-mono-num text-xs font-semibold tracking-wider text-[#F3F4F6]">
+                <span className="font-mono-num text-xs font-semibold tracking-wider text-white">
                   SEEKER BRIEF AGENT
                 </span>
-                <span className="hidden items-center gap-1.5 border border-[#26292E] bg-[#0D0E10] px-1.5 py-0.5 font-mono-num text-[10px] uppercase tracking-wider text-[#14F195] sm:inline-flex">
+                <span className="hidden items-center gap-1.5 rounded-xl border border-white/10 bg-black/20 px-1.5 py-0.5 font-mono-num text-[10px] uppercase tracking-wider text-[#14F195] sm:inline-flex">
                   <span className="h-1.5 w-1.5 animate-pulse bg-[#14F195]" />
                   LIVE // 12 ENDPOINTS
                 </span>
               </div>
-              <p className="hidden text-[11px] text-[#9CA3AF] sm:block">
+              <p className="hidden text-[11px] text-[#B4BAD9] sm:block">
                 Daily Solana &amp; long-tail portfolio briefing, whale audit &amp; tool-calling chat
               </p>
             </div>
@@ -255,7 +257,7 @@ export function BriefDashboard() {
               className={`flex min-w-[44px] items-center justify-center gap-1.5 border px-2.5 py-1 min-h-[44px] sm:min-h-0 font-mono-num text-[11px] uppercase tracking-wider transition ${
                 showApi
                   ? "border-[#14F195] bg-[#14F195]/10 text-[#14F195]"
-                  : "border-[#26292E] bg-[#0D0E10] text-[#9CA3AF] hover:border-[#3E434C]"
+                  : "border-white/10 bg-black/20 text-[#B4BAD9] hover:border-white/20"
               }`}
             >
               <Cpu className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
@@ -263,7 +265,7 @@ export function BriefDashboard() {
             </button>
 
             {connected && publicKey ? (
-              <div className="flex items-center border border-[#14F195]/50 bg-[#0D0E10]">
+              <div className="flex items-center overflow-hidden rounded-full border border-[#14F195]/50 bg-black/20">
                 <button
                   type="button"
                   onClick={() => {
@@ -281,7 +283,7 @@ export function BriefDashboard() {
                   onClick={() => void disconnect()}
                   title="Disconnect wallet"
                   aria-label="Disconnect wallet"
-                  className="flex min-w-[44px] items-center justify-center border-l border-[#26292E] px-2 py-1 text-[#9CA3AF] hover:text-white min-h-[44px] sm:min-h-0"
+                  className="flex min-w-[44px] items-center justify-center border-l border-white/10 px-2 py-1 text-[#B4BAD9] hover:text-white min-h-[44px] sm:min-h-0"
                 >
                   <LogOut className="h-3.5 w-3.5" />
                 </button>
@@ -291,7 +293,7 @@ export function BriefDashboard() {
                 type="button"
                 disabled={connecting}
                 onClick={handleConnectWallet}
-                className="flex items-center gap-1.5 border border-[#14F195] bg-[#14F195] px-3 py-1 min-h-[44px] sm:min-h-0 font-mono-num text-[11px] font-semibold uppercase tracking-wider text-[#0D0E10] transition hover:bg-[#2ef5a3] disabled:opacity-60"
+                className="flex items-center gap-1.5 rounded-full border border-white bg-white px-3 py-1 min-h-[44px] sm:min-h-0 font-mono-num text-[11px] font-semibold uppercase tracking-wider text-[#1A1240] transition hover:bg-[#E9E4FF] disabled:opacity-60"
               >
                 {connecting ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -308,6 +310,21 @@ export function BriefDashboard() {
       <main className="mx-auto max-w-6xl px-4 pb-24 pt-6">
         {/* In-app wallet: Send / Receive / Swap (signed by the Seeker wallet) */}
         <div hidden={tab !== "wallet"}>
+        <SolanaWeather
+          snapshot={data?.snapshot ?? null}
+          brief={data?.brief ?? null}
+          loading={loading}
+          isOwnWallet={Boolean(
+            data && publicKey && data.identity.address === publicKey.toBase58()
+          )}
+          onOpenAlerts={() => setTab("brief")}
+          onOpenNews={() => setTab("market")}
+          onOpenTokens={() =>
+            publicKey
+              ? document.getElementById("holdings")?.scrollIntoView({ behavior: "smooth" })
+              : handleConnectWallet()
+          }
+        />
         <WalletActions
           holdings={
             data && publicKey && data.identity.address === publicKey.toBase58()
@@ -323,11 +340,11 @@ export function BriefDashboard() {
         </div>
 
         {/* Input Bar */}
-        <section hidden={tab !== "brief"} className="border border-[#26292E] bg-[#141619] p-4">
+        <section hidden={tab !== "brief"} className="overflow-hidden rounded-[24px] border border-white/10 bg-white/[0.07] p-4">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <label
               htmlFor="wallet-input"
-              className="font-mono-num text-[11px] uppercase tracking-wider text-[#9CA3AF]"
+              className="font-mono-num text-[11px] uppercase tracking-wider text-[#B4BAD9]"
             >
               Solana Wallet Address or .skr Seeker ID
             </label>
@@ -335,7 +352,7 @@ export function BriefDashboard() {
               href="https://www.coingecko.com/en/api"
               target="_blank"
               rel="noreferrer"
-              className="inline-flex min-h-[44px] items-center gap-1 font-mono-num sm:min-h-0 text-[11px] text-[#9CA3AF] hover:text-[#14F195]"
+              className="inline-flex min-h-[44px] items-center gap-1 font-mono-num sm:min-h-0 text-[11px] text-[#B4BAD9] hover:text-[#14F195]"
             >
               Data by Coingecko API
               <ExternalLink className="h-3 w-3" />
@@ -350,20 +367,20 @@ export function BriefDashboard() {
             className="flex flex-col gap-2 sm:flex-row"
           >
             <div className="relative flex-1">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B7280]" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8189B3]" />
               <input
                 id="wallet-input"
                 type="text"
                 value={walletInput}
                 onChange={(e) => setWalletInput(e.target.value)}
                 placeholder="e.g. name.skr or base58 Solana address..."
-                className="w-full min-h-[44px] border border-[#26292E] bg-[#0D0E10] py-2.5 pl-9 pr-3 font-mono-num text-sm text-[#F3F4F6] placeholder-[#6B7280] focus:border-[#14F195] focus:outline-none"
+                className="w-full min-h-[44px] rounded-xl border border-white/10 bg-black/20 py-2.5 pl-9 pr-3 font-mono-num text-sm text-white placeholder-[#8189B3] focus:border-[#14F195] focus:outline-none"
               />
             </div>
             <button
               type="submit"
               disabled={loading}
-              className="inline-flex min-h-[44px] items-center justify-center gap-2 border border-[#14F195] bg-[#14F195] px-5 py-2.5 font-mono-num text-xs font-semibold uppercase tracking-wider text-[#0D0E10] transition hover:bg-[#2ef5a3] disabled:opacity-60"
+              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-white bg-white px-5 py-2.5 font-mono-num text-xs font-semibold uppercase tracking-wider text-[#1A1240] transition hover:bg-[#E9E4FF] disabled:opacity-60"
             >
               {loading ? (
                 <>
@@ -380,7 +397,7 @@ export function BriefDashboard() {
           </form>
 
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            <span className="font-mono-num text-[11px] text-[#6B7280]">
+            <span className="font-mono-num text-[11px] text-[#8189B3]">
               Quick demo:
             </span>
             {SAMPLE_WALLETS.map((s) => (
@@ -391,7 +408,7 @@ export function BriefDashboard() {
                   setWalletInput(s.address);
                   void runBrief(s.address);
                 }}
-                className="border border-[#26292E] bg-[#0D0E10] px-3 py-1 min-h-[44px] sm:min-h-0 font-mono-num text-[11px] text-[#D1D5DB] transition hover:border-[#14F195] hover:text-[#14F195]"
+                className="rounded-xl border border-white/10 bg-black/20 px-3 py-1 min-h-[44px] sm:min-h-0 font-mono-num text-[11px] text-[#E4E7F7] transition hover:border-[#14F195] hover:text-[#14F195]"
               >
                 {s.label}
               </button>
@@ -408,7 +425,7 @@ export function BriefDashboard() {
 
         {/* Initial Loading Skeleton */}
         {!data && loading && (
-          <section className="mt-6 border border-[#26292E] bg-[#141619] p-6">
+          <section className="mt-6 overflow-hidden rounded-[24px] border border-white/10 bg-white/[0.07] p-6">
             <div className="flex items-center gap-3 font-mono-num text-xs text-[#14F195]">
               <Loader2 className="h-4 w-4 animate-spin" />
               Querying 8 live CoinGecko Pro Analyst endpoints for Solana wallet...
@@ -420,19 +437,19 @@ export function BriefDashboard() {
         {data && (
           <div className="mt-6 space-y-6">
             {/* Executive Brief Card */}
-            <section hidden={tab !== "brief"} className="border border-[#26292E] bg-[#141619]">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#26292E] px-4 py-2.5">
+            <section hidden={tab !== "brief"} className="overflow-hidden rounded-[24px] border border-white/10 bg-white/[0.07]">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-4 py-2.5">
                 <div className="flex items-center gap-2 font-mono-num text-[11px] uppercase tracking-wider text-[#14F195]">
                   <Activity className="h-3.5 w-3.5" />
                   Agent Morning Brief
-                  <span className="border border-[#26292E] bg-[#0D0E10] px-1.5 py-0.5 text-[10px] text-[#9CA3AF]">
+                  <span className="rounded-xl border border-white/10 bg-black/20 px-1.5 py-0.5 text-[10px] text-[#B4BAD9]">
                     {data.brief.engine}
                   </span>
                 </div>
                 <button
                   type="button"
                   onClick={handleCopyShare}
-                  className="inline-flex items-center gap-1.5 border border-[#26292E] bg-[#0D0E10] px-3 py-1 min-h-[44px] sm:min-h-0 font-mono-num text-[11px] text-[#D1D5DB] hover:border-[#14F195] hover:text-[#14F195]"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-black/20 px-3 py-1 min-h-[44px] sm:min-h-0 font-mono-num text-[11px] text-[#E4E7F7] hover:border-[#14F195] hover:text-[#14F195]"
                 >
                   {copied ? (
                     <>
@@ -449,23 +466,23 @@ export function BriefDashboard() {
               </div>
 
               <div className="p-4">
-                <h1 className="text-lg font-semibold tracking-tight text-[#F3F4F6] sm:text-xl">
+                <h1 className="text-lg font-semibold tracking-tight text-white sm:text-xl">
                   {data.brief.headline}
                 </h1>
-                <p className="mt-2 text-sm leading-relaxed text-[#D1D5DB]">
+                <p className="mt-2 text-sm leading-relaxed text-[#E4E7F7]">
                   {data.brief.summary}
                 </p>
 
                 {/* 4 Architectural KPI Cells */}
-                <div className="mt-4 grid grid-cols-2 border border-[#26292E] bg-[#0D0E10] md:grid-cols-4">
-                  <div className="border-b border-r border-[#26292E] p-3 md:border-b-0">
-                    <div className="font-mono-num text-[10px] uppercase tracking-wider text-[#9CA3AF]">
+                <div className="mt-4 grid grid-cols-2 rounded-xl border border-white/10 bg-black/20 md:grid-cols-4">
+                  <div className="border-b border-r border-white/10 p-3 md:border-b-0">
+                    <div className="font-mono-num text-[10px] uppercase tracking-wider text-[#B4BAD9]">
                       Solana Value
                     </div>
-                    <div className="mt-1 font-mono-num text-lg font-semibold text-[#F3F4F6]">
+                    <div className="mt-1 font-mono-num text-lg font-semibold text-white">
                       {fmtUsd(data.snapshot.totalValueUsd)}
                     </div>
-                    <div className="font-mono-num text-[11px] text-[#6B7280]">
+                    <div className="font-mono-num text-[11px] text-[#8189B3]">
                       {data.snapshot.totalHoldingsCount} holdings
                       {data.snapshot.stakedSol > 0 && (
                         <span className="text-[#14F195]">
@@ -476,37 +493,37 @@ export function BriefDashboard() {
                     </div>
                   </div>
 
-                  <div className="border-b border-[#26292E] p-3 md:border-b-0 md:border-r">
-                    <div className="font-mono-num text-[10px] uppercase tracking-wider text-[#9CA3AF]">
+                  <div className="border-b border-white/10 p-3 md:border-b-0 md:border-r">
+                    <div className="font-mono-num text-[10px] uppercase tracking-wider text-[#B4BAD9]">
                       Long-Tail Exposure
                     </div>
                     <div className="mt-1 font-mono-num text-lg font-semibold text-[#14F195]">
                       {data.brief.longTailExposurePct}%
                     </div>
-                    <div className="font-mono-num text-[11px] text-[#6B7280]">
+                    <div className="font-mono-num text-[11px] text-[#8189B3]">
                       {fmtUsd(data.snapshot.longTailValueUsd)} liquid
                     </div>
                   </div>
 
-                  <div className="border-r border-[#26292E] p-3">
-                    <div className="font-mono-num text-[10px] uppercase tracking-wider text-[#9CA3AF]">
+                  <div className="border-r border-white/10 p-3">
+                    <div className="font-mono-num text-[10px] uppercase tracking-wider text-[#B4BAD9]">
                       Wallet PnL (Realized)
                     </div>
                     {data.snapshot.pnl.totalTokensTracked > 0 ? (
                       <>
-                        <div className="mt-1 font-mono-num text-lg font-semibold text-[#F3F4F6]">
+                        <div className="mt-1 font-mono-num text-lg font-semibold text-white">
                           {fmtUsd(data.snapshot.pnl.totalRealizedPnlUsd)}
                         </div>
-                        <div className="font-mono-num text-[11px] text-[#6B7280]">
+                        <div className="font-mono-num text-[11px] text-[#8189B3]">
                           Unrealized: {fmtUsd(data.snapshot.pnl.totalUnrealizedPnlUsd)}
                         </div>
                       </>
                     ) : (
                       <>
-                        <div className="mt-1 font-mono-num text-lg font-semibold text-[#6B7280]">
+                        <div className="mt-1 font-mono-num text-lg font-semibold text-[#8189B3]">
                           —
                         </div>
-                        <div className="font-mono-num text-[11px] text-[#6B7280]">
+                        <div className="font-mono-num text-[11px] text-[#8189B3]">
                           No DEX trades tracked
                         </div>
                       </>
@@ -514,7 +531,7 @@ export function BriefDashboard() {
                   </div>
 
                   <div className="p-3">
-                    <div className="font-mono-num text-[10px] uppercase tracking-wider text-[#9CA3AF]">
+                    <div className="font-mono-num text-[10px] uppercase tracking-wider text-[#B4BAD9]">
                       Wallet Health Score
                     </div>
                     <div className="mt-1 flex items-baseline gap-2">
@@ -531,11 +548,11 @@ export function BriefDashboard() {
                       >
                         {data.snapshot.health.score}/100
                       </span>
-                      <span className="font-mono-num text-[10px] uppercase text-[#9CA3AF]">
+                      <span className="font-mono-num text-[10px] uppercase text-[#B4BAD9]">
                         {data.snapshot.health.grade}
                       </span>
                     </div>
-                    <div className="mt-1.5 h-1 w-full bg-[#26292E]">
+                    <div className="mt-1.5 h-1 w-full bg-white/10">
                       <div
                         className={`h-full transition-all ${
                           data.snapshot.health.score >= 80
@@ -549,7 +566,7 @@ export function BriefDashboard() {
                         style={{ width: `${data.snapshot.health.score}%` }}
                       />
                     </div>
-                    <div className="mt-1 truncate font-mono-num text-[10px] text-[#6B7280]">
+                    <div className="mt-1 truncate font-mono-num text-[10px] text-[#8189B3]">
                       {data.snapshot.health.factors[0] ||
                         `${data.snapshot.riskHoldingsCount} thin pools`}
                     </div>
@@ -558,9 +575,9 @@ export function BriefDashboard() {
 
                 {/* Portfolio Allocation Bar (Core vs Long-Tail) */}
                 {data.snapshot.totalValueUsd > 0 && (
-                  <div className="mt-3 border border-[#26292E] bg-[#0D0E10] px-3 py-2.5">
+                  <div className="mt-3 rounded-xl border border-white/10 bg-black/20 px-3 py-2.5">
                     <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 font-mono-num text-[10px] uppercase tracking-wider">
-                      <span className="text-[#9CA3AF]">Allocation Split</span>
+                      <span className="text-[#B4BAD9]">Allocation Split</span>
                       <div className="flex items-center gap-3">
                         <span className="inline-flex items-center gap-1.5 text-[#60A5FA]">
                           <span className="h-2 w-2 bg-[#60A5FA]" />
@@ -578,7 +595,7 @@ export function BriefDashboard() {
                         )}
                       </div>
                     </div>
-                    <div className="flex h-1.5 w-full overflow-hidden bg-[#26292E]">
+                    <div className="flex h-1.5 w-full overflow-hidden bg-white/10">
                       <div
                         className="h-full bg-[#60A5FA]"
                         style={{
@@ -608,16 +625,16 @@ export function BriefDashboard() {
                     return (
                       <div
                         key={sig.id}
-                        className={`min-w-0 border border-[#26292E] border-l-2 ${borderClass} bg-[#0D0E10] p-3`}
+                        className={`min-w-0 border border-white/10 border-l-2 ${borderClass} bg-black/20 p-3`}
                       >
-                        <div className="text-xs font-semibold text-[#F3F4F6]">
+                        <div className="text-xs font-semibold text-white">
                           {sig.title}
                         </div>
-                        <p className="mt-1 text-xs leading-relaxed text-[#9CA3AF]">
+                        <p className="mt-1 text-xs leading-relaxed text-[#B4BAD9]">
                           {sig.body}
                         </p>
                         {showApi && (
-                          <div className="mt-2 break-all font-mono-num text-[10px] text-[#6B7280]">
+                          <div className="mt-2 break-all font-mono-num text-[10px] text-[#8189B3]">
                             SOURCE: <span className="text-[#14F195]">{sig.citationEndpoint}</span>
                           </div>
                         )}
@@ -640,11 +657,11 @@ export function BriefDashboard() {
             {/* Holdings (Wallet tab) + Solana DEX Radar (Market tab) */}
             <div className="space-y-6">
               {/* Wallet Holdings Table */}
-              <section hidden={tab !== "wallet"} className="border border-[#26292E] bg-[#141619]">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#26292E] px-4 py-2.5">
-                  <span className="font-mono-num text-[11px] uppercase tracking-wider text-[#F3F4F6]">
+              <section id="holdings" hidden={tab !== "wallet"} className="overflow-hidden rounded-[24px] border border-white/10 bg-white/[0.07]">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-4 py-2.5">
+                  <span className="font-mono-num text-[11px] uppercase tracking-wider text-white">
                     Holdings
-                    <span className="ml-2 normal-case tracking-normal text-[#6B7280]">
+                    <span className="ml-2 normal-case tracking-normal text-[#8189B3]">
                       Tap a token for the whale &amp; trader audit
                     </span>
                   </span>
@@ -662,11 +679,11 @@ export function BriefDashboard() {
                       <button
                         type="button"
                         onClick={() => void handleAuditToken(h)}
-                        className="flex min-h-[60px] w-full items-center gap-3 px-4 py-2.5 text-left active:bg-[#191C20]"
+                        className="flex min-h-[60px] w-full items-center gap-3 px-4 py-2.5 text-left active:bg-white/10"
                       >
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-2">
-                            <span className="truncate text-sm font-semibold text-[#F3F4F6]">
+                            <span className="truncate text-sm font-semibold text-white">
                               {h.symbol}
                             </span>
                             {h.tier === "illiquid-risk" && (
@@ -676,15 +693,15 @@ export function BriefDashboard() {
                               </span>
                             )}
                             {h.tier === "long-tail" && (
-                              <span className="shrink-0 border border-[#14F195]/40 bg-[#14F195]/10 px-1.5 font-mono-num text-[10px] uppercase text-[#14F195]">
+                              <span className="shrink-0 rounded-full border border-[#14F195]/40 bg-[#14F195]/10 px-1.5 font-mono-num text-[10px] uppercase text-[#14F195]">
                                 Long-tail
                               </span>
                             )}
                           </div>
-                          <div className="truncate text-xs text-[#6B7280]">{h.name}</div>
+                          <div className="truncate text-xs text-[#8189B3]">{h.name}</div>
                         </div>
                         <div className="shrink-0 text-right">
-                          <div className="font-mono-num text-sm text-[#F3F4F6]">
+                          <div className="font-mono-num text-sm text-white">
                             {fmtUsd(h.valueUsd)}
                           </div>
                           <div
@@ -695,12 +712,12 @@ export function BriefDashboard() {
                             {fmtPct(h.change24hPct)}
                           </div>
                         </div>
-                        <ArrowUpRight className="h-4 w-4 shrink-0 text-[#6B7280]" />
+                        <ArrowUpRight className="h-4 w-4 shrink-0 text-[#8189B3]" />
                       </button>
                     </li>
                   ))}
                   {data.snapshot.holdings.length === 0 && (
-                    <li className="px-4 py-6 text-center text-xs text-[#6B7280]">
+                    <li className="px-4 py-6 text-center text-xs text-[#8189B3]">
                       No priced holdings found on this wallet.
                     </li>
                   )}
@@ -709,7 +726,7 @@ export function BriefDashboard() {
                 <div className="hidden overflow-x-auto md:block">
                   <table className="w-full text-left text-xs">
                     <thead>
-                      <tr className="border-b border-[#26292E] bg-[#0D0E10] font-mono-num text-[10px] uppercase tracking-wider text-[#9CA3AF]">
+                      <tr className="border-b border-white/10 bg-black/20 font-mono-num text-[10px] uppercase tracking-wider text-[#B4BAD9]">
                         <th className="px-3 py-2">Token</th>
                         <th className="px-3 py-2">Tier</th>
                         <th className="px-3 py-2 text-right">Value</th>
@@ -723,24 +740,24 @@ export function BriefDashboard() {
                         <tr
                           key={`${h.address}-${h.symbol}`}
                           onClick={() => void handleAuditToken(h)}
-                          className="cursor-pointer transition hover:bg-[#191C20]"
+                          className="cursor-pointer transition hover:bg-white/10"
                         >
                           <td className="px-3 py-2">
-                            <div className="font-semibold text-[#F3F4F6]">
+                            <div className="font-semibold text-white">
                               {h.symbol}
                             </div>
-                            <div className="max-w-[150px] truncate text-[11px] text-[#6B7280]">
+                            <div className="max-w-[150px] truncate text-[11px] text-[#8189B3]">
                               {h.name}
                             </div>
                           </td>
                           <td className="px-3 py-2">
                             {h.tier === "core" && (
-                              <span className="border border-[#26292E] bg-[#0D0E10] px-1.5 py-0.5 font-mono-num text-[10px] uppercase text-[#D1D5DB]">
+                              <span className="rounded-xl border border-white/10 bg-black/20 px-1.5 py-0.5 font-mono-num text-[10px] uppercase text-[#E4E7F7]">
                                 CORE
                               </span>
                             )}
                             {h.tier === "long-tail" && (
-                              <span className="border border-[#14F195]/40 bg-[#14F195]/10 px-1.5 py-0.5 font-mono-num text-[10px] uppercase text-[#14F195]">
+                              <span className="rounded-full border border-[#14F195]/40 bg-[#14F195]/10 px-1.5 py-0.5 font-mono-num text-[10px] uppercase text-[#14F195]">
                                 LONG-TAIL
                               </span>
                             )}
@@ -751,7 +768,7 @@ export function BriefDashboard() {
                               </span>
                             )}
                           </td>
-                          <td className="px-3 py-2 text-right font-mono-num text-[#F3F4F6]">
+                          <td className="px-3 py-2 text-right font-mono-num text-white">
                             {fmtUsd(h.valueUsd)}
                           </td>
                           <td
@@ -763,11 +780,11 @@ export function BriefDashboard() {
                           >
                             {fmtPct(h.change24hPct)}
                           </td>
-                          <td className="px-3 py-2 text-right font-mono-num text-[#9CA3AF]">
+                          <td className="px-3 py-2 text-right font-mono-num text-[#B4BAD9]">
                             {fmtUsd(h.liquidityUsd)}
                           </td>
                           <td className="px-3 py-2 text-right">
-                            <span className="inline-flex items-center gap-1 border border-[#26292E] bg-[#0D0E10] px-2 py-0.5 font-mono-num text-[10px] uppercase text-[#14F195]">
+                            <span className="inline-flex items-center gap-1 rounded-xl border border-white/10 bg-black/20 px-2 py-0.5 font-mono-num text-[10px] uppercase text-[#14F195]">
                               Inspect
                               <ArrowUpRight className="h-3 w-3" />
                             </span>
@@ -778,7 +795,7 @@ export function BriefDashboard() {
                         <tr>
                           <td
                             colSpan={6}
-                            className="px-3 py-6 text-center text-xs text-[#6B7280]"
+                            className="px-3 py-6 text-center text-xs text-[#8189B3]"
                           >
                             No priced holdings found on this wallet.
                           </td>
@@ -791,9 +808,9 @@ export function BriefDashboard() {
 
               {/* Solana Long-Tail DEX Pools + Tokenized Stocks RWA */}
               <div hidden={tab !== "market"} className="space-y-6">
-              <section className="border border-[#26292E] bg-[#141619]">
-                <div className="flex items-center justify-between border-b border-[#26292E] px-4 py-2.5">
-                  <span className="inline-flex items-center gap-1.5 font-mono-num text-[11px] uppercase tracking-wider text-[#F3F4F6]">
+              <section className="overflow-hidden rounded-[24px] border border-white/10 bg-white/[0.07]">
+                <div className="flex items-center justify-between border-b border-white/10 px-4 py-2.5">
+                  <span className="inline-flex items-center gap-1.5 font-mono-num text-[11px] uppercase tracking-wider text-white">
                     <Radar className="h-3.5 w-3.5 text-[#14F195]" />
                     Solana DEX Radar
                   </span>
@@ -802,7 +819,7 @@ export function BriefDashboard() {
                   {data.snapshot.solanaTrendingPools.map((pool) => (
                     <div key={pool.poolAddress} className="p-3">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-semibold text-[#F3F4F6]">
+                        <span className="text-xs font-semibold text-white">
                           {pool.name}
                         </span>
                         <span
@@ -815,7 +832,7 @@ export function BriefDashboard() {
                           {fmtPct(pool.change24hPct)}
                         </span>
                       </div>
-                      <div className="mt-1 flex items-center justify-between font-mono-num text-[11px] text-[#9CA3AF]">
+                      <div className="mt-1 flex items-center justify-between font-mono-num text-[11px] text-[#B4BAD9]">
                         <span>Vol 24h: {fmtUsd(pool.volume24hUsd)}</span>
                         <span>Liq: {fmtUsd(pool.reserveUsd)}</span>
                       </div>
@@ -823,7 +840,7 @@ export function BriefDashboard() {
                   ))}
                 </div>
                 {showApi && (
-                  <div className="border-t border-[#26292E] bg-[#0D0E10] px-3 py-2 font-mono-num text-[10px] text-[#14F195]">
+                  <div className="border-t border-white/10 bg-black/20 px-3 py-2 font-mono-num text-[10px] text-[#14F195]">
                     GET /onchain/networks/solana/trending_pools
                   </div>
                 )}
@@ -831,12 +848,12 @@ export function BriefDashboard() {
 
               {/* Tokenized Stocks & RWA Pulse */}
               {data.snapshot.tokenizedStocks.length > 0 && (
-                <section className="border border-[#26292E] bg-[#141619]">
-                  <div className="flex items-center justify-between border-b border-[#26292E] px-4 py-2.5">
-                    <span className="font-mono-num text-[11px] uppercase tracking-wider text-[#F3F4F6]">
+                <section className="overflow-hidden rounded-[24px] border border-white/10 bg-white/[0.07]">
+                  <div className="flex items-center justify-between border-b border-white/10 px-4 py-2.5">
+                    <span className="font-mono-num text-[11px] uppercase tracking-wider text-white">
                       Tokenized Stocks &amp; RWA
                     </span>
-                    <span className="border border-[#14F195]/40 bg-[#14F195]/10 px-1.5 py-0.5 font-mono-num text-[10px] text-[#14F195]">
+                    <span className="rounded-full border border-[#14F195]/40 bg-[#14F195]/10 px-1.5 py-0.5 font-mono-num text-[10px] text-[#14F195]">
                       LONG TAIL
                     </span>
                   </div>
@@ -844,9 +861,9 @@ export function BriefDashboard() {
                     {data.snapshot.tokenizedStocks.map((stock) => (
                       <div key={stock.id} className="p-3">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="truncate text-xs font-semibold text-[#F3F4F6]">
+                          <span className="truncate text-xs font-semibold text-white">
                             {stock.symbol}{" "}
-                            <span className="font-normal text-[#9CA3AF]">
+                            <span className="font-normal text-[#B4BAD9]">
                               · {stock.name.replace(/\s*\(.*?\)\s*/g, "")}
                             </span>
                           </span>
@@ -860,7 +877,7 @@ export function BriefDashboard() {
                             {fmtPct(stock.change24hPct)}
                           </span>
                         </div>
-                        <div className="mt-1 flex items-center justify-between font-mono-num text-[11px] text-[#9CA3AF]">
+                        <div className="mt-1 flex items-center justify-between font-mono-num text-[11px] text-[#B4BAD9]">
                           <span>{fmtUsd(stock.priceUsd)}</span>
                           <span>MCap: {fmtUsd(stock.marketCapUsd)}</span>
                         </div>
@@ -868,7 +885,7 @@ export function BriefDashboard() {
                     ))}
                   </div>
                   {showApi && (
-                    <div className="border-t border-[#26292E] bg-[#0D0E10] px-3 py-2 font-mono-num text-[10px] text-[#14F195]">
+                    <div className="border-t border-white/10 bg-black/20 px-3 py-2 font-mono-num text-[10px] text-[#14F195]">
                       GET /coins/markets?category=tokenized-stock
                     </div>
                   )}
@@ -879,9 +896,9 @@ export function BriefDashboard() {
 
             {/* News & CoinGecko Insights */}
             <div hidden={tab !== "market"} className="grid gap-6 md:grid-cols-2">
-              <section className="border border-[#26292E] bg-[#141619]">
-                <div className="flex items-center justify-between border-b border-[#26292E] px-4 py-2.5">
-                  <span className="font-mono-num text-[11px] uppercase tracking-wider text-[#F3F4F6]">
+              <section className="overflow-hidden rounded-[24px] border border-white/10 bg-white/[0.07]">
+                <div className="flex items-center justify-between border-b border-white/10 px-4 py-2.5">
+                  <span className="font-mono-num text-[11px] uppercase tracking-wider text-white">
                     Live Market News
                   </span>
                   {showApi && (
@@ -901,18 +918,18 @@ export function BriefDashboard() {
                       }
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="block p-3 transition hover:bg-[#191C20]"
+                      className="block p-3 transition hover:bg-white/10"
                     >
                       <div className="flex items-start justify-between gap-2">
-                        <span className="text-xs font-medium text-[#F3F4F6]">
+                        <span className="text-xs font-medium text-white">
                           {item.title}
                         </span>
-                        <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-[#6B7280]" />
+                        <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-[#8189B3]" />
                       </div>
-                      <div className="mt-1.5 flex flex-wrap items-center gap-2 font-mono-num text-[10px] text-[#9CA3AF]">
+                      <div className="mt-1.5 flex flex-wrap items-center gap-2 font-mono-num text-[10px] text-[#B4BAD9]">
                         <span>{item.sourceName}</span>
                         {item.matchesWallet && (
-                          <span className="border border-[#14F195]/40 bg-[#14F195]/10 px-1.5 py-0.5 text-[#14F195]">
+                          <span className="rounded-full border border-[#14F195]/40 bg-[#14F195]/10 px-1.5 py-0.5 text-[#14F195]">
                             WALLET MATCH: {item.matchedSymbols.join(", ")}
                           </span>
                         )}
@@ -922,9 +939,9 @@ export function BriefDashboard() {
                 </div>
               </section>
 
-              <section className="border border-[#26292E] bg-[#141619]">
-                <div className="flex items-center justify-between border-b border-[#26292E] px-4 py-2.5">
-                  <span className="font-mono-num text-[11px] uppercase tracking-wider text-[#F3F4F6]">
+              <section className="overflow-hidden rounded-[24px] border border-white/10 bg-white/[0.07]">
+                <div className="flex items-center justify-between border-b border-white/10 px-4 py-2.5">
+                  <span className="font-mono-num text-[11px] uppercase tracking-wider text-white">
                     CoinGecko Analyst Insights
                   </span>
                   {showApi && (
@@ -937,16 +954,16 @@ export function BriefDashboard() {
                   {data.snapshot.insights.slice(0, 4).map((ins, idx) => (
                     <div key={`${ins.title}-${idx}`} className="p-3">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-xs font-semibold text-[#F3F4F6]">
+                        <span className="text-xs font-semibold text-white">
                           {ins.title}
                         </span>
                         {ins.matchesWallet && (
-                          <span className="border border-[#14F195]/40 bg-[#14F195]/10 px-1.5 py-0.5 font-mono-num text-[10px] text-[#14F195]">
+                          <span className="rounded-full border border-[#14F195]/40 bg-[#14F195]/10 px-1.5 py-0.5 font-mono-num text-[10px] text-[#14F195]">
                             {ins.matchedSymbols.join(", ")}
                           </span>
                         )}
                       </div>
-                      <p className="mt-1 text-xs leading-relaxed text-[#9CA3AF]">
+                      <p className="mt-1 text-xs leading-relaxed text-[#B4BAD9]">
                         {ins.description}
                       </p>
                     </div>
@@ -957,12 +974,12 @@ export function BriefDashboard() {
 
             {/* Live Agent API Trace ("Show the API") */}
             {showApi && (
-              <section hidden={tab !== "brief"} className="border border-[#26292E] bg-[#141619]">
-                <div className="flex items-center justify-between border-b border-[#26292E] px-4 py-2.5">
+              <section hidden={tab !== "brief"} className="overflow-hidden rounded-[24px] border border-white/10 bg-white/[0.07]">
+                <div className="flex items-center justify-between border-b border-white/10 px-4 py-2.5">
                   <span className="font-mono-num text-[11px] uppercase tracking-wider text-[#14F195]">
                     AGENT TOOL TRACE // COINGECKO PRO ANALYST API
                   </span>
-                  <span className="font-mono-num text-[10px] text-[#9CA3AF]">
+                  <span className="font-mono-num text-[10px] text-[#B4BAD9]">
                     {data.snapshot.traces.length} LIVE CALLS
                   </span>
                 </div>
@@ -978,10 +995,10 @@ export function BriefDashboard() {
                             t.status === "ok" ? "bg-[#14F195]" : "bg-[#EF4444]"
                           }`}
                         />
-                        <span className="text-[#F3F4F6]">{t.label}</span>
-                        <span className="min-w-0 break-all text-[#6B7280]">{t.endpoint}</span>
+                        <span className="text-white">{t.label}</span>
+                        <span className="min-w-0 break-all text-[#8189B3]">{t.endpoint}</span>
                       </div>
-                      <div className="flex items-center gap-3 text-[#9CA3AF]">
+                      <div className="flex items-center gap-3 text-[#B4BAD9]">
                         <span>{t.recordCount} rec</span>
                         <span>{t.latencyMs}ms</span>
                         <span
@@ -1016,7 +1033,7 @@ export function BriefDashboard() {
       {/* Bottom tab bar (mobile-first, like the Seeker's native apps) */}
       <nav
         aria-label="Sections"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-[#26292E] bg-[#141619]/95 backdrop-blur"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-[#0B1226]/90 backdrop-blur"
       >
         <div className="mx-auto grid max-w-6xl grid-cols-4">
           {APP_TABS.map(({ id, label, Icon }) => {
@@ -1031,7 +1048,7 @@ export function BriefDashboard() {
                 }}
                 aria-current={active ? "page" : undefined}
                 className={`flex min-h-[56px] flex-col items-center justify-center gap-1 py-2 font-mono-num text-[11px] uppercase tracking-wider transition ${
-                  active ? "text-[#14F195]" : "text-[#6B7280] hover:text-[#F3F4F6]"
+                  active ? "text-[#14F195]" : "text-[#8189B3] hover:text-white"
                 }`}
               >
                 <Icon className="h-5 w-5" />
@@ -1043,8 +1060,8 @@ export function BriefDashboard() {
       </nav>
 
       {/* Mandatory CoinGecko Attribution Footer */}
-      <footer className="mb-16 mt-12 border-t border-[#26292E] bg-[#141619] py-4">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 font-mono-num text-[11px] text-[#9CA3AF]">
+      <footer className="mb-16 mt-12 border-t border-white/10 py-4">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 font-mono-num text-[11px] text-[#B4BAD9]">
           <span>
             Seeker Brief Agent — Built for Long Tail: A Solana Hackathon (AI Agents Track)
           </span>

@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 :root {
-  --bg: #0d0e10;
-  --surface: #141619;
+  --bg: #0b1226;
+  --surface: #1b1f45;
   --surface-alt: #191c20;
   --border: #26292e;
   --border-strong: #3e434c;
@@ -19,27 +19,19 @@
 
 html,
 body {
-  background-color: var(--bg);
-  background-image: linear-gradient(
-      to right,
-      rgba(255, 255, 255, 0.022) 1px,
-      transparent 1px
-    ),
-    linear-gradient(
-      to bottom,
-      rgba(255, 255, 255, 0.022) 1px,
-      transparent 1px
-    );
-  background-size: 36px 36px;
-  color: var(--text);
+  background-color: #0b1226;
+  background-image: linear-gradient(180deg, #1a1240 0%, #0f1b3d 55%, #0b1226 100%);
+  background-attachment: fixed;
+  min-height: 100%;
+  color: #ffffff;
   font-family: var(--font-inter), ui-sans-serif, system-ui, -apple-system,
     sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
+/* Maquette B: numbers stay aligned but use the same rounded sans font. */
 .font-mono-num {
-  font-family: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo,
-    monospace;
+  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
 }
 
@@ -48,9 +40,9 @@ body {
 }
 
 .wallet-adapter-modal-wrapper {
-  background-color: #141619 !important;
-  border: 1px solid #26292e !important;
-  border-radius: 0px !important;
+  background-color: #1b1f45 !important;
+  border: 1px solid rgba(255,255,255,.1) !important;
+  border-radius: 28px !important;
   color: #f3f4f6 !important;
 }
 
@@ -60,12 +52,12 @@ body {
 }
 
 .wallet-adapter-modal-list .wallet-adapter-button {
-  background-color: #0d0e10 !important;
-  border: 1px solid #26292e !important;
-  border-radius: 0px !important;
+  background-color: rgba(255,255,255,.06) !important;
+  border: 1px solid rgba(255,255,255,.1) !important;
+  border-radius: 16px !important;
 }
 
 .wallet-adapter-modal-list .wallet-adapter-button:hover {
   border-color: #14f195 !important;
-  background-color: #191c20 !important;
+  background-color: rgba(255,255,255,.12) !important;
 }

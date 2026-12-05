@@ -80,13 +80,13 @@ export function AgentChatPanel({ snapshot, showApi }: AgentChatPanelProps) {
   }
 
   return (
-    <section className="border border-[#26292E] bg-[#141619]">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#26292E] px-4 py-2.5">
+    <section className="overflow-hidden rounded-[24px] border border-white/10 bg-white/[0.07]">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-4 py-2.5">
         <div className="flex items-center gap-2 font-mono-num text-[11px] uppercase tracking-wider text-[#14F195]">
           <MessageSquare className="h-3.5 w-3.5" />
           Ask Seeker Agent (Live Tool Calling)
         </div>
-        <span className="font-mono-num text-[10px] text-[#9CA3AF]">
+        <span className="font-mono-num text-[10px] text-[#B4BAD9]">
           Mention any token symbol to trigger live whale &amp; trader audit
         </span>
       </div>
@@ -100,7 +100,7 @@ export function AgentChatPanel({ snapshot, showApi }: AgentChatPanelProps) {
               type="button"
               disabled={loading}
               onClick={() => void sendQuestion(q)}
-              className="border border-[#26292E] bg-[#0D0E10] px-3 py-1 min-h-[44px] sm:min-h-0 text-left font-mono-num text-[11px] text-[#D1D5DB] transition hover:border-[#14F195] hover:text-[#14F195] disabled:opacity-50"
+              className="rounded-xl border border-white/10 bg-black/20 px-3 py-1 min-h-[44px] sm:min-h-0 text-left font-mono-num text-[11px] text-[#E4E7F7] transition hover:border-[#14F195] hover:text-[#14F195] disabled:opacity-50"
             >
               {q}
             </button>
@@ -109,40 +109,40 @@ export function AgentChatPanel({ snapshot, showApi }: AgentChatPanelProps) {
 
         {/* Conversation History */}
         {messages.length > 0 && (
-          <div className="mt-4 space-y-3 border-t border-[#26292E] pt-4">
+          <div className="mt-4 space-y-3 border-t border-white/10 pt-4">
             {messages.map((m, idx) => (
               <div
                 key={idx}
                 className={
                   m.role === "user"
-                    ? "border border-[#26292E] bg-[#191C20] p-3"
-                    : "border border-[#26292E] border-l-2 border-l-[#14F195] bg-[#0D0E10] p-3"
+                    ? "border border-white/10 bg-white/10 p-3"
+                    : "border border-white/10 border-l-2 border-l-[#14F195] bg-black/20 p-3"
                 }
               >
                 <div className="mb-1 flex flex-wrap items-center justify-between gap-2 font-mono-num text-[10px] uppercase tracking-wider">
                   <span
                     className={
-                      m.role === "user" ? "text-[#9CA3AF]" : "text-[#14F195]"
+                      m.role === "user" ? "text-[#B4BAD9]" : "text-[#14F195]"
                     }
                   >
                     {m.role === "user" ? "YOU" : `AGENT // ${m.engine || "live"}`}
                   </span>
                   {m.auditedToken && (
-                    <span className="inline-flex items-center gap-1 border border-[#14F195]/40 bg-[#14F195]/10 px-1.5 py-0.5 text-[#14F195]">
+                    <span className="inline-flex items-center gap-1 rounded-full border border-[#14F195]/40 bg-[#14F195]/10 px-1.5 py-0.5 text-[#14F195]">
                       <Cpu className="h-3 w-3" />
                       TOOL CALLED: AUDIT {m.auditedToken.symbol}
                     </span>
                   )}
                 </div>
-                <p className="whitespace-pre-line text-xs leading-relaxed text-[#E5E7EB]">
+                <p className="whitespace-pre-line text-xs leading-relaxed text-[#E4E7F7]">
                   {m.text}
                 </p>
                 {showApi && m.citations && m.citations.length > 0 && (
-                  <div className="mt-2 flex flex-wrap gap-1.5 font-mono-num text-[10px] text-[#6B7280]">
+                  <div className="mt-2 flex flex-wrap gap-1.5 font-mono-num text-[10px] text-[#8189B3]">
                     {m.citations.slice(0, 4).map((c) => (
                       <span
                         key={c}
-                        className="border border-[#26292E] bg-[#141619] px-1.5 py-0.5 text-[#14F195]"
+                        className="overflow-hidden rounded-[24px] border border-white/10 bg-white/[0.07] px-1.5 py-0.5 text-[#14F195]"
                       >
                         {c}
                       </span>
@@ -167,12 +167,12 @@ export function AgentChatPanel({ snapshot, showApi }: AgentChatPanelProps) {
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder="Ask about a token, whales or trending pools…"
-            className="min-h-[44px] min-w-0 flex-1 border border-[#26292E] bg-[#0D0E10] px-3 py-2 font-mono-num text-sm text-[#F3F4F6] placeholder-[#6B7280] focus:border-[#14F195] focus:outline-none"
+            className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-white/10 bg-black/20 px-3 py-2 font-mono-num text-sm text-white placeholder-[#8189B3] focus:border-[#14F195] focus:outline-none"
           />
           <button
             type="submit"
             disabled={loading || !input.trim()}
-            className="inline-flex min-h-[44px] items-center gap-1.5 border border-[#14F195] bg-[#14F195] px-4 py-2 font-mono-num text-xs font-semibold uppercase tracking-wider text-[#0D0E10] transition hover:bg-[#2ef5a3] disabled:opacity-50"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-white bg-white px-4 py-2 font-mono-num text-xs font-semibold uppercase tracking-wider text-[#1A1240] transition hover:bg-[#E9E4FF] disabled:opacity-50"
           >
             {loading ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />

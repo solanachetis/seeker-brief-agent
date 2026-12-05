@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.SeekerBrief" parent="@android:style/Theme.DeviceDefault.NoActionBar">
-        <item name="android:windowBackground">#0D0E10</item>
-        <item name="android:statusBarColor">#0D0E10</item>
-        <item name="android:navigationBarColor">#0D0E10</item>
+        <item name="android:windowBackground">#120D33</item>
+        <item name="android:statusBarColor">#120D33</item>
+        <item name="android:navigationBarColor">#0B1226</item>
     </style>
 </resources>

@@ -37,10 +37,10 @@ public class MainActivity extends Activity {
         }
 
         FrameLayout root = new FrameLayout(this);
-        root.setBackgroundColor(Color.parseColor("#0D0E10"));
+        root.setBackgroundColor(Color.parseColor("#120D33"));
 
         webView = new WebView(this);
-        webView.setBackgroundColor(Color.parseColor("#0D0E10"));
+        webView.setBackgroundColor(Color.parseColor("#120D33"));
         webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
         root.addView(
                 webView,
@@ -160,7 +160,7 @@ public class MainActivity extends Activity {
                     String offlineHint = APP_URL.startsWith("https://")
                             ? "Check your internet connection and tap Retry."
                             : "Check your internet connection (or run <code>adb reverse tcp:3120 tcp:3120</code> in USB dev mode).";
-                    String html = "<html><body style='background:#0D0E10;color:#FFFFFF;font-family:sans-serif;padding:32px;text-align:center;'>"
+                    String html = "<html><body style='background:#120D33;color:#FFFFFF;font-family:sans-serif;padding:32px;text-align:center;'>"
                             + "<h2 style='font-family:monospace;margin-top:48px;margin-bottom:8px;'>SEEKER <span style='color:#14F195;'>BRIEF</span></h2>"
                             + "<p style='color:#9CA3AF;font-size:14px;line-height:1.5;'>Unable to reach <b>" + APP_URL + "</b>.<br/>"
                             + offlineHint + "</p>"

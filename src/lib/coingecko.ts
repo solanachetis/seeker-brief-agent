@@ -127,6 +127,9 @@ export interface MarketSnapshot {
   solanaTrendingPools: SolanaTrendingPool[];
   tokenizedStocks: TokenizedStockItem[];
   traces: ApiTrace[];
+  /** SOL spot price and 24h change, always filled when CoinGecko answers (drives the Solana weather card). */
+  solPriceUsd: number;
+  solChange24hPct: number | null;
   fetchedAt: string;
 }
 
@@ -495,7 +498,7 @@ export async function gatherMarketSnapshot(
   let solChange24h =
     holdings.find((h) => h.symbol.toUpperCase() === "SOL")?.change24hPct ?? null;
 
-  if (nativeStake.stakedSol > 0 && solPriceUsd <= 0) {
+  if ((nativeStake.stakedSol > 0 && solPriceUsd <= 0) || solChange24h === null) {
     const solSpot = await fetchCg<{
       solana?: { usd?: number; usd_24h_change?: number };
     }>(
@@ -505,8 +508,9 @@ export async function gatherMarketSnapshot(
       apiKey,
       traces
     );
-    solPriceUsd = toNum(solSpot?.solana?.usd);
-    solChange24h = toNullableNum(solSpot?.solana?.usd_24h_change);
+    const spot = toNum(solSpot?.solana?.usd);
+    if (spot > 0) solPriceUsd = spot;
+    solChange24h = toNullableNum(solSpot?.solana?.usd_24h_change) ?? solChange24h;
   }
 
   const stakedSolUsd = nativeStake.stakedSol * solPriceUsd;
@@ -770,6 +774,8 @@ export async function gatherMarketSnapshot(
     solanaTrendingPools,
     tokenizedStocks,
     traces,
+    solPriceUsd,
+    solChange24hPct: solChange24h,
     fetchedAt: new Date().toISOString(),
   };
 }

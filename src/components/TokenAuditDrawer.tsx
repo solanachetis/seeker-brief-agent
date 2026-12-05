@@ -55,7 +55,7 @@ function Sparkline({ points, positive }: { points: number[]; positive: boolean }
   return (
     <svg
       viewBox={`0 0 ${width} ${height}`}
-      className="h-20 w-full border border-[#26292E] bg-[#0D0E10]"
+      className="h-20 w-full rounded-xl border border-white/10 bg-black/20"
       preserveAspectRatio="none"
     >
       <polyline
@@ -80,19 +80,19 @@ export function TokenAuditDrawer({
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-black/70">
-      <div className="flex h-full w-full max-w-lg flex-col border-l border-[#26292E] bg-[#141619] text-[#F3F4F6]">
+      <div className="flex h-full w-full max-w-lg flex-col border-l border-white/10 bg-[#1B1F45] text-white">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[#26292E] px-4 py-3">
+        <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
           <div>
             <div className="flex items-center gap-2">
-              <span className="font-mono-num text-sm font-semibold text-[#F3F4F6]">
+              <span className="font-mono-num text-sm font-semibold text-white">
                 {holding.symbol}
               </span>
-              <span className="border border-[#14F195]/40 bg-[#14F195]/10 px-1.5 py-0.5 font-mono-num text-[10px] uppercase text-[#14F195]">
+              <span className="rounded-full border border-[#14F195]/40 bg-[#14F195]/10 px-1.5 py-0.5 font-mono-num text-[10px] uppercase text-[#14F195]">
                 LONG-TAIL AUDIT
               </span>
             </div>
-            <p className="font-mono-num text-[11px] text-[#6B7280]">
+            <p className="font-mono-num text-[11px] text-[#8189B3]">
               {holding.address.slice(0, 8)}…{holding.address.slice(-8)}
             </p>
           </div>
@@ -100,7 +100,7 @@ export function TokenAuditDrawer({
             type="button"
             onClick={onClose}
             aria-label="Close token audit"
-            className="border border-[#26292E] bg-[#0D0E10] p-1.5 text-[#9CA3AF] hover:border-[#14F195] hover:text-white"
+            className="rounded-xl border border-white/10 bg-black/20 p-1.5 text-[#B4BAD9] hover:border-[#14F195] hover:text-white"
           >
             <X className="h-4 w-4" />
           </button>
@@ -109,17 +109,17 @@ export function TokenAuditDrawer({
         {/* Body */}
         <div className="flex-1 space-y-4 overflow-y-auto p-4">
           {/* Wallet Holding Summary */}
-          <div className="grid grid-cols-3 border border-[#26292E] bg-[#0D0E10]">
-            <div className="border-r border-[#26292E] p-3">
-              <div className="font-mono-num text-[10px] uppercase text-[#9CA3AF]">
+          <div className="grid grid-cols-3 rounded-xl border border-white/10 bg-black/20">
+            <div className="border-r border-white/10 p-3">
+              <div className="font-mono-num text-[10px] uppercase text-[#B4BAD9]">
                 Your Value
               </div>
               <div className="mt-1 font-mono-num text-sm font-semibold">
                 {fmtUsd(holding.valueUsd)}
               </div>
             </div>
-            <div className="border-r border-[#26292E] p-3">
-              <div className="font-mono-num text-[10px] uppercase text-[#9CA3AF]">
+            <div className="border-r border-white/10 p-3">
+              <div className="font-mono-num text-[10px] uppercase text-[#B4BAD9]">
                 24h Move
               </div>
               <div
@@ -133,7 +133,7 @@ export function TokenAuditDrawer({
               </div>
             </div>
             <div className="p-3">
-              <div className="font-mono-num text-[10px] uppercase text-[#9CA3AF]">
+              <div className="font-mono-num text-[10px] uppercase text-[#B4BAD9]">
                 DEX Liq.
               </div>
               <div className="mt-1 font-mono-num text-sm font-semibold">
@@ -143,7 +143,7 @@ export function TokenAuditDrawer({
           </div>
 
           {loading && (
-            <div className="flex items-center gap-2 border border-[#26292E] bg-[#0D0E10] p-4 font-mono-num text-xs text-[#14F195]">
+            <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-black/20 p-4 font-mono-num text-xs text-[#14F195]">
               <Loader2 className="h-4 w-4 animate-spin" />
               Running live onchain whale, trader &amp; chart audit...
             </div>
@@ -161,7 +161,7 @@ export function TokenAuditDrawer({
               {/* 7D Sparkline */}
               {audit.sparkline7d.length >= 2 && (
                 <div>
-                  <div className="mb-1.5 flex items-center justify-between font-mono-num text-[10px] uppercase tracking-wider text-[#9CA3AF]">
+                  <div className="mb-1.5 flex items-center justify-between font-mono-num text-[10px] uppercase tracking-wider text-[#B4BAD9]">
                     <span>7-Day Price Trend</span>
                     <span
                       className={
@@ -181,9 +181,9 @@ export function TokenAuditDrawer({
               )}
 
               {/* Whale Concentration */}
-              <div className="border border-[#26292E] bg-[#0D0E10] p-3">
+              <div className="rounded-xl border border-white/10 bg-black/20 p-3">
                 <div className="flex items-center justify-between">
-                  <span className="inline-flex items-center gap-1.5 font-mono-num text-[11px] uppercase tracking-wider text-[#F3F4F6]">
+                  <span className="inline-flex items-center gap-1.5 font-mono-num text-[11px] uppercase tracking-wider text-white">
                     <Users className="h-3.5 w-3.5 text-[#14F195]" />
                     Whale Concentration
                   </span>
@@ -198,7 +198,7 @@ export function TokenAuditDrawer({
                     </span>
                   )}
                   {audit.concentrationVerdict === "healthy" && (
-                    <span className="inline-flex items-center gap-1 border border-[#14F195]/40 bg-[#14F195]/10 px-1.5 py-0.5 font-mono-num text-[10px] uppercase text-[#14F195]">
+                    <span className="inline-flex items-center gap-1 rounded-full border border-[#14F195]/40 bg-[#14F195]/10 px-1.5 py-0.5 font-mono-num text-[10px] uppercase text-[#14F195]">
                       <ShieldCheck className="h-3 w-3" />
                       HEALTHY
                     </span>
@@ -207,13 +207,13 @@ export function TokenAuditDrawer({
 
                 <div className="mt-2.5 space-y-2 font-mono-num text-xs">
                   <div>
-                    <div className="flex justify-between text-[11px] text-[#9CA3AF]">
+                    <div className="flex justify-between text-[11px] text-[#B4BAD9]">
                       <span>Top 5 Holders</span>
-                      <span className="text-[#F3F4F6]">
+                      <span className="text-white">
                         {audit.top5ConcentrationPct}%
                       </span>
                     </div>
-                    <div className="mt-1 h-1.5 w-full bg-[#26292E]">
+                    <div className="mt-1 h-1.5 w-full bg-white/10">
                       <div
                         className="h-full bg-[#14F195]"
                         style={{
@@ -223,13 +223,13 @@ export function TokenAuditDrawer({
                     </div>
                   </div>
                   <div>
-                    <div className="flex justify-between text-[11px] text-[#9CA3AF]">
+                    <div className="flex justify-between text-[11px] text-[#B4BAD9]">
                       <span>Top 10 Holders</span>
-                      <span className="text-[#F3F4F6]">
+                      <span className="text-white">
                         {audit.top10ConcentrationPct}%
                       </span>
                     </div>
-                    <div className="mt-1 h-1.5 w-full bg-[#26292E]">
+                    <div className="mt-1 h-1.5 w-full bg-white/10">
                       <div
                         className={`h-full ${
                           audit.concentrationVerdict === "high-whale-risk"
@@ -245,16 +245,16 @@ export function TokenAuditDrawer({
                 </div>
 
                 {audit.holders.length > 0 && (
-                  <div className="mt-3 divide-y divide-[#26292E] border-t border-[#26292E] pt-2 font-mono-num text-[11px]">
+                  <div className="mt-3 divide-y divide-[#26292E] border-t border-white/10 pt-2 font-mono-num text-[11px]">
                     {audit.holders.slice(0, 5).map((h) => (
                       <div
                         key={h.address}
                         className="flex items-center justify-between py-1"
                       >
-                        <span className="text-[#9CA3AF]">
+                        <span className="text-[#B4BAD9]">
                           #{h.rank} {h.address.slice(0, 4)}…{h.address.slice(-4)}
                         </span>
-                        <span className="text-[#F3F4F6]">
+                        <span className="text-white">
                           {h.percentage.toFixed(2)}% ({fmtUsd(h.valueUsd)})
                         </span>
                       </div>
@@ -265,8 +265,8 @@ export function TokenAuditDrawer({
 
               {/* Smart Money Top Traders */}
               {audit.traders.length > 0 && (
-                <div className="border border-[#26292E] bg-[#0D0E10] p-3">
-                  <div className="mb-2 flex items-center gap-1.5 font-mono-num text-[11px] uppercase tracking-wider text-[#F3F4F6]">
+                <div className="rounded-xl border border-white/10 bg-black/20 p-3">
+                  <div className="mb-2 flex items-center gap-1.5 font-mono-num text-[11px] uppercase tracking-wider text-white">
                     <TrendingUp className="h-3.5 w-3.5 text-[#14F195]" />
                     Top Smart Money Traders
                   </div>
@@ -277,10 +277,10 @@ export function TokenAuditDrawer({
                         className="flex items-center justify-between py-1.5"
                       >
                         <div>
-                          <div className="text-[#F3F4F6]">
+                          <div className="text-white">
                             {t.address.slice(0, 5)}…{t.address.slice(-4)}
                           </div>
-                          <div className="text-[10px] text-[#6B7280]">
+                          <div className="text-[10px] text-[#8189B3]">
                             {t.buyCount} buys / {t.sellCount} sells
                           </div>
                         </div>
@@ -294,7 +294,7 @@ export function TokenAuditDrawer({
                           >
                             {fmtUsd(t.realizedPnlUsd)}
                           </div>
-                          <div className="text-[10px] text-[#6B7280]">
+                          <div className="text-[10px] text-[#8189B3]">
                             realized PnL
                           </div>
                         </div>
@@ -305,10 +305,10 @@ export function TokenAuditDrawer({
               )}
 
               {/* Metadata & Links */}
-              <div className="flex flex-wrap items-center justify-between gap-2 border border-[#26292E] bg-[#0D0E10] px-3 py-2 font-mono-num text-[11px]">
-                <span className="text-[#9CA3AF]">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-black/20 px-3 py-2 font-mono-num text-[11px]">
+                <span className="text-[#B4BAD9]">
                   GT Score:{" "}
-                  <strong className="text-[#F3F4F6]">
+                  <strong className="text-white">
                     {audit.gtScore !== null
                       ? `${audit.gtScore.toFixed(1)} / 100`
                       : "N/A"}
@@ -344,11 +344,11 @@ export function TokenAuditDrawer({
 
               {/* Show API Traces */}
               {showApi && audit.traces.length > 0 && (
-                <div className="border border-[#26292E] bg-[#0D0E10] p-3 font-mono-num text-[10px]">
+                <div className="rounded-xl border border-white/10 bg-black/20 p-3 font-mono-num text-[10px]">
                   <div className="mb-1.5 uppercase tracking-wider text-[#14F195]">
                     LIVE AUDIT ENDPOINTS
                   </div>
-                  <div className="space-y-1 text-[#9CA3AF]">
+                  <div className="space-y-1 text-[#B4BAD9]">
                     {audit.traces.map((t) => (
                       <div
                         key={t.id}
@@ -374,7 +374,7 @@ export function TokenAuditDrawer({
         </div>
 
         {/* Footer */}
-        <div className="border-t border-[#26292E] bg-[#0D0E10] px-4 py-2 text-right font-mono-num text-[10px] text-[#9CA3AF]">
+        <div className="border-t border-white/10 bg-black/20 px-4 py-2 text-right font-mono-num text-[10px] text-[#B4BAD9]">
           Data by Coingecko API
         </div>
       </div>
