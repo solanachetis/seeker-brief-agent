@@ -19,6 +19,9 @@ import {
   Sparkles,
   Terminal,
   Wallet,
+  Newspaper,
+  Bot,
+  FileText,
 } from "lucide-react";
 import { SeekerConnectWalletName } from "./SolanaWalletProvider";
 import type { MarketSnapshot, WalletHolding } from "@/lib/coingecko";
@@ -61,6 +64,15 @@ function fmtPct(v: number | null | undefined): string {
   return `${v >= 0 ? "+" : ""}${v.toFixed(2)}%`;
 }
 
+type AppTab = "wallet" | "brief" | "market" | "agent";
+
+const APP_TABS: Array<{ id: AppTab; label: string; Icon: typeof Wallet }> = [
+  { id: "wallet", label: "Wallet", Icon: Wallet },
+  { id: "brief", label: "Brief", Icon: FileText },
+  { id: "market", label: "Market", Icon: Newspaper },
+  { id: "agent", label: "Agent", Icon: Bot },
+];
+
 export function BriefDashboard() {
   const {
     wallets,
@@ -78,6 +90,7 @@ export function BriefDashboard() {
 
   const [walletInput, setWalletInput] = useState(SAMPLE_WALLETS[0].address);
   const [showApi, setShowApi] = useState(true);
+  const [tab, setTab] = useState<AppTab>("brief");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [data, setData] = useState<BriefResponse | null>(null);
@@ -142,6 +155,7 @@ export function BriefDashboard() {
       if (lastConnectedAddrRef.current !== addr) {
         lastConnectedAddrRef.current = addr;
         setWalletInput(addr);
+        setTab("wallet");
         void runBrief(addr);
       }
     } else if (!connected) {
@@ -281,8 +295,9 @@ export function BriefDashboard() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 py-6">
+      <main className="mx-auto max-w-6xl px-4 pb-24 pt-6">
         {/* In-app wallet: Send / Receive / Swap (signed by the Seeker wallet) */}
+        <div hidden={tab !== "wallet"}>
         <WalletActions
           holdings={
             data && publicKey && data.identity.address === publicKey.toBase58()
@@ -295,9 +310,10 @@ export function BriefDashboard() {
             if (publicKey) void runBrief(publicKey.toBase58());
           }}
         />
+        </div>
 
         {/* Input Bar */}
-        <section className="border border-[#26292E] bg-[#141619] p-4">
+        <section hidden={tab !== "brief"} className="border border-[#26292E] bg-[#141619] p-4">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <label
               htmlFor="wallet-input"
@@ -394,7 +410,7 @@ export function BriefDashboard() {
         {data && (
           <div className="mt-6 space-y-6">
             {/* Executive Brief Card */}
-            <section className="border border-[#26292E] bg-[#141619]">
+            <section hidden={tab !== "brief"} className="border border-[#26292E] bg-[#141619]">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#26292E] px-4 py-2.5">
                 <div className="flex items-center gap-2 font-mono-num text-[11px] uppercase tracking-wider text-[#14F195]">
                   <Activity className="h-3.5 w-3.5" />
@@ -603,16 +619,18 @@ export function BriefDashboard() {
             </section>
 
             {/* Interactive Follow-Up Agent Chat */}
-            <AgentChatPanel
-              key={data.snapshot.walletAddress}
-              snapshot={data.snapshot}
-              showApi={showApi}
-            />
+            <div hidden={tab !== "agent"}>
+              <AgentChatPanel
+                key={data.snapshot.walletAddress}
+                snapshot={data.snapshot}
+                showApi={showApi}
+              />
+            </div>
 
-            {/* Holdings + Solana DEX Radar */}
-            <div className="grid gap-6 lg:grid-cols-3">
+            {/* Holdings (Wallet tab) + Solana DEX Radar (Market tab) */}
+            <div className="space-y-6">
               {/* Wallet Holdings Table */}
-              <section className="border border-[#26292E] bg-[#141619] lg:col-span-2">
+              <section hidden={tab !== "wallet"} className="border border-[#26292E] bg-[#141619]">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#26292E] px-4 py-2.5">
                   <span className="font-mono-num text-[11px] uppercase tracking-wider text-[#F3F4F6]">
                     Solana Holdings (Click any row for Whale &amp; Trader Audit)
@@ -708,7 +726,7 @@ export function BriefDashboard() {
               </section>
 
               {/* Solana Long-Tail DEX Pools + Tokenized Stocks RWA */}
-              <div className="space-y-6">
+              <div hidden={tab !== "market"} className="space-y-6">
               <section className="border border-[#26292E] bg-[#141619]">
                 <div className="flex items-center justify-between border-b border-[#26292E] px-4 py-2.5">
                   <span className="inline-flex items-center gap-1.5 font-mono-num text-[11px] uppercase tracking-wider text-[#F3F4F6]">
@@ -796,7 +814,7 @@ export function BriefDashboard() {
             </div>
 
             {/* News & CoinGecko Insights */}
-            <div className="grid gap-6 md:grid-cols-2">
+            <div hidden={tab !== "market"} className="grid gap-6 md:grid-cols-2">
               <section className="border border-[#26292E] bg-[#141619]">
                 <div className="flex items-center justify-between border-b border-[#26292E] px-4 py-2.5">
                   <span className="font-mono-num text-[11px] uppercase tracking-wider text-[#F3F4F6]">
@@ -875,7 +893,7 @@ export function BriefDashboard() {
 
             {/* Live Agent API Trace ("Show the API") */}
             {showApi && (
-              <section className="border border-[#26292E] bg-[#141619]">
+              <section hidden={tab !== "brief"} className="border border-[#26292E] bg-[#141619]">
                 <div className="flex items-center justify-between border-b border-[#26292E] px-4 py-2.5">
                   <span className="font-mono-num text-[11px] uppercase tracking-wider text-[#14F195]">
                     AGENT TOOL TRACE // COINGECKO PRO ANALYST API
@@ -931,8 +949,37 @@ export function BriefDashboard() {
         onClose={() => setSelectedHolding(null)}
       />
 
+      {/* Bottom tab bar (mobile-first, like the Seeker's native apps) */}
+      <nav
+        aria-label="Sections"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-[#26292E] bg-[#141619]/95 backdrop-blur"
+      >
+        <div className="mx-auto grid max-w-6xl grid-cols-4">
+          {APP_TABS.map(({ id, label, Icon }) => {
+            const active = tab === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => {
+                  setTab(id);
+                  window.scrollTo({ top: 0 });
+                }}
+                aria-current={active ? "page" : undefined}
+                className={`flex flex-col items-center gap-1 py-2.5 font-mono-num text-[10px] uppercase tracking-wider transition ${
+                  active ? "text-[#14F195]" : "text-[#6B7280] hover:text-[#F3F4F6]"
+                }`}
+              >
+                <Icon className="h-5 w-5" />
+                {label}
+              </button>
+            );
+          })}
+        </div>
+      </nav>
+
       {/* Mandatory CoinGecko Attribution Footer */}
-      <footer className="mt-12 border-t border-[#26292E] bg-[#141619] py-4">
+      <footer className="mb-16 mt-12 border-t border-[#26292E] bg-[#141619] py-4">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 font-mono-num text-[11px] text-[#9CA3AF]">
           <span>
             Seeker Brief Agent — Built for Long Tail: A Solana Hackathon (AI Agents Track)
