@@ -105,9 +105,14 @@ export function BriefDashboard() {
   const [auditError, setAuditError] = useState<string | null>(null);
   const autoLoadedRef = useRef(false);
 
+  // Only the most recent brief request may update the screen (the demo
+  // auto-load must never overwrite the brief of a wallet that just connected).
+  const briefSeqRef = useRef(0);
+
   async function runBrief(targetWallet?: string) {
     const w = (targetWallet ?? walletInput).trim();
     if (!w) return;
+    const seq = ++briefSeqRef.current;
     setLoading(true);
     setError(null);
     setSelectedHolding(null);
@@ -119,14 +124,16 @@ export function BriefDashboard() {
         body: JSON.stringify({ wallet: w }),
       });
       const json = (await res.json()) as BriefResponse & { error?: string };
+      if (seq !== briefSeqRef.current) return;
       if (!res.ok) {
         throw new Error(json.error || `HTTP ${res.status}`);
       }
       setData(json);
     } catch (err) {
+      if (seq !== briefSeqRef.current) return;
       setError(err instanceof Error ? err.message : String(err));
     } finally {
-      setLoading(false);
+      if (seq === briefSeqRef.current) setLoading(false);
     }
   }
 
