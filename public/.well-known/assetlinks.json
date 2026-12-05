@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.seekerbrief.wallet",
+      "sha256_cert_fingerprints": [
+        "8C:00:04:81:E1:3E:B6:51:DA:11:D1:61:84:7D:62:D1:03:50:E1:7B:72:C2:62:BC:68:DD:4A:FD:EC:E5:F0:9F"
+      ]
+    }
+  }
+]

@@ -17,3 +17,7 @@ out/
 *.tsbuildinfo
 .DS_Store
 Thumbs.db
+
+# Android shell: signing key + password and build output (NEVER commit)
+android-webshell/keystore/
+android-webshell/build/
