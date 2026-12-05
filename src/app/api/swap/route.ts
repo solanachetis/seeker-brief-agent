@@ -52,13 +52,10 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  // Optional: Jupiter allows keyless access (same limits as a "publishable"
+  // key). A secret key, if configured, is sent for its own rate limits.
   const key = jupKey();
-  if (!key) {
-    return NextResponse.json(
-      { error: "Swap is not configured on this server (missing Jupiter API key)." },
-      { status: 503 }
-    );
-  }
+  const authHeaders: Record<string, string> = key ? { "x-api-key": key } : {};
 
   let body: SwapBody;
   try {
@@ -95,7 +92,7 @@ export async function POST(request: NextRequest) {
       if (taker) params.set("taker", taker);
       const res = await withTimeout(
         `${JUP_BASE}/order?${params}`,
-        { headers: { "x-api-key": key } },
+        { headers: authHeaders },
         8_000
       );
       const json = (await res.json().catch(() => ({}))) as Record<string, unknown>;
@@ -110,7 +107,13 @@ export async function POST(request: NextRequest) {
         requestId: json.requestId ?? null,
         inAmount: json.inAmount ?? null,
         outAmount: json.outAmount ?? null,
-        priceImpactPct: json.priceImpactPct ?? json.priceImpact ?? null,
+        // `priceImpact` is already a percentage; `priceImpactPct` is a fraction.
+        priceImpactPct:
+          json.priceImpact != null
+            ? Number(json.priceImpact)
+            : json.priceImpactPct != null
+              ? Number(json.priceImpactPct) * 100
+              : null,
         router: json.router ?? null,
         feeBps: json.feeBps ?? null,
         inUsdValue: json.inUsdValue ?? null,
@@ -134,7 +137,7 @@ export async function POST(request: NextRequest) {
         `${JUP_BASE}/execute`,
         {
           method: "POST",
-          headers: { "x-api-key": key, "Content-Type": "application/json" },
+          headers: { ...authHeaders, "Content-Type": "application/json" },
           body: JSON.stringify({ signedTransaction, requestId }),
         },
         30_000
