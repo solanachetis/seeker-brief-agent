@@ -70,22 +70,26 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Invalid request." }, { status: 400 });
   }
 
+  if (!body || typeof body !== "object") {
+    return NextResponse.json({ error: "Invalid request." }, { status: 400 });
+  }
+
   try {
     if (body.action === "order") {
       const { inputMint, outputMint, amount, taker } = body;
       if (
-        !inputMint ||
-        !outputMint ||
+        typeof inputMint !== "string" ||
+        typeof outputMint !== "string" ||
         !isValidSolanaAddress(inputMint) ||
         !isValidSolanaAddress(outputMint) ||
         inputMint === outputMint
       ) {
         return NextResponse.json({ error: "Invalid token pair." }, { status: 400 });
       }
-      if (!amount || !/^[1-9][0-9]{0,24}$/.test(amount)) {
+      if (typeof amount !== "string" || !/^[1-9][0-9]{0,24}$/.test(amount)) {
         return NextResponse.json({ error: "Invalid amount." }, { status: 400 });
       }
-      if (taker && !isValidSolanaAddress(taker)) {
+      if (taker !== undefined && (typeof taker !== "string" || !isValidSolanaAddress(taker))) {
         return NextResponse.json({ error: "Invalid wallet." }, { status: 400 });
       }
       const params = new URLSearchParams({ inputMint, outputMint, amount });
@@ -125,11 +129,11 @@ export async function POST(request: NextRequest) {
     if (body.action === "execute") {
       const { signedTransaction, requestId } = body;
       if (
-        !signedTransaction ||
+        typeof signedTransaction !== "string" ||
         signedTransaction.length > 12_000 ||
         !/^[A-Za-z0-9+/=]+$/.test(signedTransaction) ||
-        !requestId ||
-        requestId.length > 200
+        typeof requestId !== "string" ||
+        !/^[A-Za-z0-9_-]{1,200}$/.test(requestId)
       ) {
         return NextResponse.json({ error: "Invalid signed transaction." }, { status: 400 });
       }
@@ -148,7 +152,7 @@ export async function POST(request: NextRequest) {
           status: json.status ?? (res.ok ? "Unknown" : "Failed"),
           signature: json.signature ?? null,
           code: json.code ?? null,
-          error: json.error ?? null,
+          error: json.error != null ? String(json.error) : null,
           inputAmountResult: json.inputAmountResult ?? null,
           outputAmountResult: json.outputAmountResult ?? null,
         },

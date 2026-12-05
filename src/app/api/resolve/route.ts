@@ -18,8 +18,8 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Too many requests." }, { status: 429 });
   }
   try {
-    const body = await readSafeJsonBody<{ input?: string }>(request, 1_024);
-    const input = typeof body.input === "string" ? body.input.trim() : "";
+    const body = await readSafeJsonBody<{ input?: unknown } | null>(request, 1_024);
+    const input = body && typeof body.input === "string" ? body.input.trim() : "";
     if (!input || input.length > 120) {
       return NextResponse.json({ error: "Recipient required." }, { status: 400 });
     }

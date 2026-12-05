@@ -24,11 +24,15 @@ import {
   base64ToBytes,
   buildSendTransaction,
   bytesToBase64,
+  checkSendRecipient,
   explorerTxUrl,
   fetchMintDecimals,
   fetchWalletTokens,
   formatAmount,
   fromRawAmount,
+  maxSpendableRaw,
+  normalizeSignature,
+  rawToDecimalString,
   toRawAmount,
   waitForConfirmation,
   type KnownTokenMeta,
@@ -213,21 +217,20 @@ function SendPanel({
     null
   );
   const [error, setError] = useState<string | null>(null);
+  const [warning, setWarning] = useState<string | null>(null);
   const [result, setResult] = useState<{ signature: string; status: string } | null>(null);
 
   const token = tokens.find((t) => t.mint === mint);
-  const maxUi = token
-    ? token.isNative
-      ? Math.max(0, token.uiAmount - SOL_FEE_RESERVE)
-      : token.uiAmount
-    : 0;
+  const maxRaw = token ? maxSpendableRaw(token) : BigInt(0);
+  const maxUi = token ? fromRawAmount(maxRaw, token.decimals) : 0;
 
   async function review() {
     setError(null);
+    setWarning(null);
     if (!token || !publicKey) return;
     const raw = toRawAmount(amount, token.decimals);
     if (!raw) return setError("Enter a valid amount.");
-    if (fromRawAmount(raw, token.decimals) > maxUi + 1e-12) {
+    if (raw > maxRaw) {
       return setError(
         token.isNative
           ? `Not enough SOL (keep ${SOL_FEE_RESERVE} SOL for fees).`
@@ -243,6 +246,16 @@ function SendPanel({
       const json = (await res.json()) as { address?: string; domain?: string | null; error?: string };
       if (!res.ok || !json.address) throw new Error(json.error || "Invalid recipient.");
       if (json.address === publicKey.toBase58()) throw new Error("That is your own address.");
+      const check = await checkSendRecipient(
+        connection,
+        publicKey,
+        new PublicKey(json.address),
+        token,
+        raw,
+        tokens[0]?.isNative ? tokens[0].amountRaw : BigInt(0)
+      );
+      if (check.error) throw new Error(check.error);
+      setWarning(check.warning);
       setResolved({ address: json.address, domain: json.domain ?? null });
       setStep("review");
     } catch (err) {
@@ -264,7 +277,8 @@ function SendPanel({
         token,
         raw
       );
-      const signature = await sendTransaction(tx, connection);
+      // MWA returns a base64 signature; RPC and explorers need base58.
+      const signature = normalizeSignature(await sendTransaction(tx, connection));
       setResult({ signature, status: "pending" });
       const status = await waitForConfirmation(connection, signature);
       setResult({ signature, status });
@@ -307,7 +321,7 @@ function SendPanel({
               <button
                 type="button"
                 className="mb-1 font-mono-num text-[10px] uppercase text-[#14F195]"
-                onClick={() => setAmount(String(Number(maxUi.toFixed(token?.decimals ?? 9))))}
+                onClick={() => token && setAmount(rawToDecimalString(maxRaw, token.decimals))}
               >
                 Max {formatAmount(maxUi)}
               </button>
@@ -357,6 +371,7 @@ function SendPanel({
           <p className="text-[11px] text-[#9CA3AF]">
             Your Seeker wallet will ask you to approve. Solana transfers cannot be reversed.
           </p>
+          {warning && <p className="font-mono-num text-xs text-[#F59E0B]">{warning}</p>}
           {error && <p className="font-mono-num text-xs text-[#F87171]">{error}</p>}
           {result ? (
             <TxResult signature={result.signature} status={result.status} />
@@ -402,6 +417,8 @@ interface SwapQuote {
   outUsdValue: number | null;
   errorMessage: string | null;
   fetchedAt: number;
+  /** inputMint|outputMint|rawAmount the quote was made for. */
+  key: string;
 }
 
 function SwapPanel({
@@ -441,11 +458,10 @@ function SwapPanel({
     toMint === "custom"
       ? tokens.find((t) => t.mint === outputMint)?.symbol || `${outputMint.slice(0, 4)}…`
       : POPULAR_TOKENS.find((p) => p.mint === toMint)?.symbol ?? "";
-  const maxUi = from
-    ? from.isNative
-      ? Math.max(0, from.uiAmount - SOL_FEE_RESERVE)
-      : from.uiAmount
-    : 0;
+  const maxRaw = from ? maxSpendableRaw(from) : BigInt(0);
+  const maxUi = from ? fromRawAmount(maxRaw, from.decimals) : 0;
+  const currentRaw = from ? toRawAmount(amount, from.decimals) : null;
+  const currentKey = from && currentRaw ? `${from.mint}|${outputMint}|${currentRaw}` : "";
 
   const fetchQuote = useCallback(async () => {
     setError(null);
@@ -453,7 +469,7 @@ function SwapPanel({
     if (!from || !publicKey) return null;
     const raw = toRawAmount(amount, from.decimals);
     if (!raw || !outputMint) return null;
-    if (fromRawAmount(raw, from.decimals) > maxUi + 1e-12) {
+    if (raw > maxRaw) {
       setError(from.isNative ? `Keep ${SOL_FEE_RESERVE} SOL for fees.` : "Not enough balance.");
       return null;
     }
@@ -481,10 +497,16 @@ function SwapPanel({
         }),
         fetchMintDecimals(connection, outKey.toBase58()).catch(() => null),
       ]);
-      const json = (await res.json()) as Omit<SwapQuote, "fetchedAt"> & { error?: string };
+      const json = (await res.json()) as Omit<SwapQuote, "fetchedAt" | "key"> & {
+        error?: string;
+      };
       if (seq !== reqSeq.current) return null;
       if (!res.ok) throw new Error(json.error || `HTTP ${res.status}`);
-      const q: SwapQuote = { ...json, fetchedAt: Date.now() };
+      const q: SwapQuote = {
+        ...json,
+        fetchedAt: Date.now(),
+        key: `${from.mint}|${outputMint}|${raw}`,
+      };
       setQuote(q);
       setOutDecimals(dec);
       if (!q.transaction && q.errorMessage) setError(String(q.errorMessage));
@@ -495,7 +517,7 @@ function SwapPanel({
     } finally {
       if (seq === reqSeq.current) setQuoting(false);
     }
-  }, [amount, connection, from, maxUi, outputMint, publicKey]);
+  }, [amount, connection, from, maxRaw, outputMint, publicKey]);
 
   // Live quote while typing (debounced).
   useEffect(() => {
@@ -512,9 +534,17 @@ function SwapPanel({
     setSwapping(true);
     setError(null);
     try {
-      // Quotes expire quickly: refresh if older than 20s.
+      // Quotes expire quickly: refresh if older than 20s, and never sign a
+      // quote made for another amount or token (input changed < 600 ms ago).
       let q = quote;
-      if (!q || !q.transaction || Date.now() - q.fetchedAt > 20_000) q = await fetchQuote();
+      if (
+        !q ||
+        !q.transaction ||
+        q.key !== currentKey ||
+        Date.now() - q.fetchedAt > 20_000
+      ) {
+        q = await fetchQuote();
+      }
       if (!q?.transaction || !q.requestId) throw new Error("No route available for this swap.");
       const tx = VersionedTransaction.deserialize(base64ToBytes(q.transaction));
       const signed = await signTransaction(tx);
@@ -561,7 +591,7 @@ function SwapPanel({
             <button
               type="button"
               className="mb-1 font-mono-num text-[10px] uppercase text-[#14F195]"
-              onClick={() => setAmount(String(Number(maxUi.toFixed(from?.decimals ?? 9))))}
+              onClick={() => from && setAmount(rawToDecimalString(maxRaw, from.decimals))}
             >
               Max {formatAmount(maxUi)}
             </button>
@@ -663,7 +693,7 @@ function SwapPanel({
           <button
             type="button"
             className={`${btnPrimary} w-full`}
-            disabled={swapping || quoting || !quote?.transaction}
+            disabled={swapping || quoting || !quote?.transaction || quote.key !== currentKey}
             onClick={() => void doSwap()}
           >
             {swapping ? (
