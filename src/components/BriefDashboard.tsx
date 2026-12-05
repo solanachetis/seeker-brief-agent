@@ -27,6 +27,7 @@ import type { ResolvedIdentity } from "@/lib/solanaIdentity";
 import type { TokenAuditResult } from "@/lib/tokenAudit";
 import { TokenAuditDrawer } from "./TokenAuditDrawer";
 import { AgentChatPanel } from "./AgentChatPanel";
+import { WalletActions } from "./WalletActions";
 
 interface BriefResponse {
   identity: ResolvedIdentity;
@@ -281,6 +282,20 @@ export function BriefDashboard() {
       </header>
 
       <main className="mx-auto max-w-6xl px-4 py-6">
+        {/* In-app wallet: Send / Receive / Swap (signed by the Seeker wallet) */}
+        <WalletActions
+          holdings={
+            data && publicKey && data.identity.address === publicKey.toBase58()
+              ? data.snapshot.holdings
+              : null
+          }
+          onConnect={handleConnectWallet}
+          connecting={connecting}
+          onActivity={() => {
+            if (publicKey) void runBrief(publicKey.toBase58());
+          }}
+        />
+
         {/* Input Bar */}
         <section className="border border-[#26292E] bg-[#141619] p-4">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">

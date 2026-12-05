@@ -43,7 +43,15 @@ export function SolanaWalletProvider({
 }: {
   children: React.ReactNode;
 }) {
-  const endpoint = "https://api.mainnet-beta.solana.com";
+  // All wallet RPC traffic goes through our server relay (/api/rpc) so the
+  // dedicated RPC key never reaches the browser.
+  const endpoint = useMemo(
+    () =>
+      typeof window !== "undefined"
+        ? `${window.location.origin}/api/rpc`
+        : "https://api.mainnet-beta.solana.com",
+    []
+  );
   const wallets = useMemo(() => [], []);
 
   useEffect(() => {
