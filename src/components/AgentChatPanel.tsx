@@ -100,7 +100,7 @@ export function AgentChatPanel({ snapshot, showApi }: AgentChatPanelProps) {
               type="button"
               disabled={loading}
               onClick={() => void sendQuestion(q)}
-              className="border border-[#26292E] bg-[#0D0E10] px-2.5 py-1 font-mono-num text-[11px] text-[#D1D5DB] transition hover:border-[#14F195] hover:text-[#14F195] disabled:opacity-50"
+              className="border border-[#26292E] bg-[#0D0E10] px-3 py-1 min-h-[44px] sm:min-h-0 text-left font-mono-num text-[11px] text-[#D1D5DB] transition hover:border-[#14F195] hover:text-[#14F195] disabled:opacity-50"
             >
               {q}
             </button>
@@ -166,13 +166,13 @@ export function AgentChatPanel({ snapshot, showApi }: AgentChatPanelProps) {
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Ask about whale risk, a specific token (e.g. JUP, SOL, SPDR), or trending pools..."
-            className="flex-1 border border-[#26292E] bg-[#0D0E10] px-3 py-2 font-mono-num text-xs text-[#F3F4F6] placeholder-[#6B7280] focus:border-[#14F195] focus:outline-none"
+            placeholder="Ask about a token, whales or trending pools…"
+            className="min-h-[44px] min-w-0 flex-1 border border-[#26292E] bg-[#0D0E10] px-3 py-2 font-mono-num text-sm text-[#F3F4F6] placeholder-[#6B7280] focus:border-[#14F195] focus:outline-none"
           />
           <button
             type="submit"
             disabled={loading || !input.trim()}
-            className="inline-flex items-center gap-1.5 border border-[#14F195] bg-[#14F195] px-4 py-2 font-mono-num text-xs font-semibold uppercase tracking-wider text-[#0D0E10] transition hover:bg-[#2ef5a3] disabled:opacity-50"
+            className="inline-flex min-h-[44px] items-center gap-1.5 border border-[#14F195] bg-[#14F195] px-4 py-2 font-mono-num text-xs font-semibold uppercase tracking-wider text-[#0D0E10] transition hover:bg-[#2ef5a3] disabled:opacity-50"
           >
             {loading ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />

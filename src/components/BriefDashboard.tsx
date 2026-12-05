@@ -225,8 +225,8 @@ export function BriefDashboard() {
     <div className="min-h-screen bg-[#0D0E10] text-[#F3F4F6]">
       {/* Top Specification Bar */}
       <header className="border-b border-[#26292E] bg-[#141619]">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
-          <div className="flex items-center gap-3">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2 sm:py-3">
+          <div className="flex min-w-0 items-center gap-3">
             <div className="flex h-7 w-7 items-center justify-center border border-[#14F195] bg-[#0D0E10] text-[#14F195]">
               <Terminal className="h-4 w-4" />
             </div>
@@ -235,29 +235,31 @@ export function BriefDashboard() {
                 <span className="font-mono-num text-xs font-semibold tracking-wider text-[#F3F4F6]">
                   SEEKER BRIEF AGENT
                 </span>
-                <span className="inline-flex items-center gap-1.5 border border-[#26292E] bg-[#0D0E10] px-1.5 py-0.5 font-mono-num text-[10px] uppercase tracking-wider text-[#14F195]">
+                <span className="hidden items-center gap-1.5 border border-[#26292E] bg-[#0D0E10] px-1.5 py-0.5 font-mono-num text-[10px] uppercase tracking-wider text-[#14F195] sm:inline-flex">
                   <span className="h-1.5 w-1.5 animate-pulse bg-[#14F195]" />
                   LIVE // 12 ENDPOINTS
                 </span>
               </div>
-              <p className="text-[11px] text-[#9CA3AF]">
+              <p className="hidden text-[11px] text-[#9CA3AF] sm:block">
                 Daily Solana &amp; long-tail portfolio briefing, whale audit &amp; tool-calling chat
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             <button
               type="button"
               onClick={() => setShowApi((v) => !v)}
-              className={`flex items-center gap-1.5 border px-2.5 py-1 font-mono-num text-[11px] uppercase tracking-wider transition ${
+              aria-label="Show API calls"
+              aria-pressed={showApi}
+              className={`flex min-w-[44px] items-center justify-center gap-1.5 border px-2.5 py-1 min-h-[44px] sm:min-h-0 font-mono-num text-[11px] uppercase tracking-wider transition ${
                 showApi
                   ? "border-[#14F195] bg-[#14F195]/10 text-[#14F195]"
                   : "border-[#26292E] bg-[#0D0E10] text-[#9CA3AF] hover:border-[#3E434C]"
               }`}
             >
-              <Cpu className="h-3.5 w-3.5" />
-              Show API
+              <Cpu className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+              <span className="hidden sm:inline">Show API</span>
             </button>
 
             {connected && publicKey ? (
@@ -269,7 +271,7 @@ export function BriefDashboard() {
                     setWalletInput(addr);
                     void runBrief(addr);
                   }}
-                  className="flex items-center gap-1.5 px-2.5 py-1 font-mono-num text-[11px] text-[#14F195] hover:bg-[#14F195]/10"
+                  className="flex items-center gap-1.5 px-2.5 py-1 font-mono-num text-[11px] text-[#14F195] hover:bg-[#14F195]/10 min-h-[44px] sm:min-h-0"
                 >
                   <Wallet className="h-3.5 w-3.5" />
                   {publicKey.toBase58().slice(0, 4)}…{publicKey.toBase58().slice(-4)}
@@ -278,7 +280,8 @@ export function BriefDashboard() {
                   type="button"
                   onClick={() => void disconnect()}
                   title="Disconnect wallet"
-                  className="border-l border-[#26292E] px-2 py-1 text-[#9CA3AF] hover:text-white"
+                  aria-label="Disconnect wallet"
+                  className="flex min-w-[44px] items-center justify-center border-l border-[#26292E] px-2 py-1 text-[#9CA3AF] hover:text-white min-h-[44px] sm:min-h-0"
                 >
                   <LogOut className="h-3.5 w-3.5" />
                 </button>
@@ -288,7 +291,7 @@ export function BriefDashboard() {
                 type="button"
                 disabled={connecting}
                 onClick={handleConnectWallet}
-                className="flex items-center gap-1.5 border border-[#14F195] bg-[#14F195] px-3 py-1 font-mono-num text-[11px] font-semibold uppercase tracking-wider text-[#0D0E10] transition hover:bg-[#2ef5a3] disabled:opacity-60"
+                className="flex items-center gap-1.5 border border-[#14F195] bg-[#14F195] px-3 py-1 min-h-[44px] sm:min-h-0 font-mono-num text-[11px] font-semibold uppercase tracking-wider text-[#0D0E10] transition hover:bg-[#2ef5a3] disabled:opacity-60"
               >
                 {connecting ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -332,7 +335,7 @@ export function BriefDashboard() {
               href="https://www.coingecko.com/en/api"
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1 font-mono-num text-[11px] text-[#9CA3AF] hover:text-[#14F195]"
+              className="inline-flex min-h-[44px] items-center gap-1 font-mono-num sm:min-h-0 text-[11px] text-[#9CA3AF] hover:text-[#14F195]"
             >
               Data by Coingecko API
               <ExternalLink className="h-3 w-3" />
@@ -354,13 +357,13 @@ export function BriefDashboard() {
                 value={walletInput}
                 onChange={(e) => setWalletInput(e.target.value)}
                 placeholder="e.g. name.skr or base58 Solana address..."
-                className="w-full border border-[#26292E] bg-[#0D0E10] py-2.5 pl-9 pr-3 font-mono-num text-sm text-[#F3F4F6] placeholder-[#6B7280] focus:border-[#14F195] focus:outline-none"
+                className="w-full min-h-[44px] border border-[#26292E] bg-[#0D0E10] py-2.5 pl-9 pr-3 font-mono-num text-sm text-[#F3F4F6] placeholder-[#6B7280] focus:border-[#14F195] focus:outline-none"
               />
             </div>
             <button
               type="submit"
               disabled={loading}
-              className="inline-flex items-center justify-center gap-2 border border-[#14F195] bg-[#14F195] px-5 py-2.5 font-mono-num text-xs font-semibold uppercase tracking-wider text-[#0D0E10] transition hover:bg-[#2ef5a3] disabled:opacity-60"
+              className="inline-flex min-h-[44px] items-center justify-center gap-2 border border-[#14F195] bg-[#14F195] px-5 py-2.5 font-mono-num text-xs font-semibold uppercase tracking-wider text-[#0D0E10] transition hover:bg-[#2ef5a3] disabled:opacity-60"
             >
               {loading ? (
                 <>
@@ -388,7 +391,7 @@ export function BriefDashboard() {
                   setWalletInput(s.address);
                   void runBrief(s.address);
                 }}
-                className="border border-[#26292E] bg-[#0D0E10] px-2.5 py-1 font-mono-num text-[11px] text-[#D1D5DB] transition hover:border-[#14F195] hover:text-[#14F195]"
+                className="border border-[#26292E] bg-[#0D0E10] px-3 py-1 min-h-[44px] sm:min-h-0 font-mono-num text-[11px] text-[#D1D5DB] transition hover:border-[#14F195] hover:text-[#14F195]"
               >
                 {s.label}
               </button>
@@ -429,7 +432,7 @@ export function BriefDashboard() {
                 <button
                   type="button"
                   onClick={handleCopyShare}
-                  className="inline-flex items-center gap-1.5 border border-[#26292E] bg-[#0D0E10] px-2.5 py-1 font-mono-num text-[11px] text-[#D1D5DB] hover:border-[#14F195] hover:text-[#14F195]"
+                  className="inline-flex items-center gap-1.5 border border-[#26292E] bg-[#0D0E10] px-3 py-1 min-h-[44px] sm:min-h-0 font-mono-num text-[11px] text-[#D1D5DB] hover:border-[#14F195] hover:text-[#14F195]"
                 >
                   {copied ? (
                     <>
@@ -605,7 +608,7 @@ export function BriefDashboard() {
                     return (
                       <div
                         key={sig.id}
-                        className={`border border-[#26292E] border-l-2 ${borderClass} bg-[#0D0E10] p-3`}
+                        className={`min-w-0 border border-[#26292E] border-l-2 ${borderClass} bg-[#0D0E10] p-3`}
                       >
                         <div className="text-xs font-semibold text-[#F3F4F6]">
                           {sig.title}
@@ -614,7 +617,7 @@ export function BriefDashboard() {
                           {sig.body}
                         </p>
                         {showApi && (
-                          <div className="mt-2 font-mono-num text-[10px] text-[#6B7280]">
+                          <div className="mt-2 break-all font-mono-num text-[10px] text-[#6B7280]">
                             SOURCE: <span className="text-[#14F195]">{sig.citationEndpoint}</span>
                           </div>
                         )}
@@ -640,7 +643,10 @@ export function BriefDashboard() {
               <section hidden={tab !== "wallet"} className="border border-[#26292E] bg-[#141619]">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#26292E] px-4 py-2.5">
                   <span className="font-mono-num text-[11px] uppercase tracking-wider text-[#F3F4F6]">
-                    Solana Holdings (Click any row for Whale &amp; Trader Audit)
+                    Holdings
+                    <span className="ml-2 normal-case tracking-normal text-[#6B7280]">
+                      Tap a token for the whale &amp; trader audit
+                    </span>
                   </span>
                   {showApi && (
                     <span className="font-mono-num text-[10px] text-[#14F195]">
@@ -649,7 +655,58 @@ export function BriefDashboard() {
                   )}
                 </div>
 
-                <div className="overflow-x-auto">
+                {/* Phones: one large tappable row per token */}
+                <ul className="divide-y divide-[#26292E] md:hidden">
+                  {data.snapshot.holdings.map((h) => (
+                    <li key={`m-${h.address}-${h.symbol}`}>
+                      <button
+                        type="button"
+                        onClick={() => void handleAuditToken(h)}
+                        className="flex min-h-[60px] w-full items-center gap-3 px-4 py-2.5 text-left active:bg-[#191C20]"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-2">
+                            <span className="truncate text-sm font-semibold text-[#F3F4F6]">
+                              {h.symbol}
+                            </span>
+                            {h.tier === "illiquid-risk" && (
+                              <span className="inline-flex shrink-0 items-center gap-1 border border-[#F59E0B]/40 bg-[#F59E0B]/10 px-1.5 font-mono-num text-[10px] uppercase text-[#F59E0B]">
+                                <ShieldAlert className="h-3 w-3" />
+                                Thin liq
+                              </span>
+                            )}
+                            {h.tier === "long-tail" && (
+                              <span className="shrink-0 border border-[#14F195]/40 bg-[#14F195]/10 px-1.5 font-mono-num text-[10px] uppercase text-[#14F195]">
+                                Long-tail
+                              </span>
+                            )}
+                          </div>
+                          <div className="truncate text-xs text-[#6B7280]">{h.name}</div>
+                        </div>
+                        <div className="shrink-0 text-right">
+                          <div className="font-mono-num text-sm text-[#F3F4F6]">
+                            {fmtUsd(h.valueUsd)}
+                          </div>
+                          <div
+                            className={`font-mono-num text-xs ${
+                              (h.change24hPct ?? 0) >= 0 ? "text-[#14F195]" : "text-[#EF4444]"
+                            }`}
+                          >
+                            {fmtPct(h.change24hPct)}
+                          </div>
+                        </div>
+                        <ArrowUpRight className="h-4 w-4 shrink-0 text-[#6B7280]" />
+                      </button>
+                    </li>
+                  ))}
+                  {data.snapshot.holdings.length === 0 && (
+                    <li className="px-4 py-6 text-center text-xs text-[#6B7280]">
+                      No priced holdings found on this wallet.
+                    </li>
+                  )}
+                </ul>
+
+                <div className="hidden overflow-x-auto md:block">
                   <table className="w-full text-left text-xs">
                     <thead>
                       <tr className="border-b border-[#26292E] bg-[#0D0E10] font-mono-num text-[10px] uppercase tracking-wider text-[#9CA3AF]">
@@ -915,14 +972,14 @@ export function BriefDashboard() {
                       key={t.id}
                       className="flex flex-wrap items-center justify-between gap-2 px-4 py-2"
                     >
-                      <div className="flex items-center gap-2">
+                      <div className="flex min-w-0 flex-wrap items-center gap-2">
                         <span
-                          className={`inline-block h-2 w-2 ${
+                          className={`inline-block h-2 w-2 shrink-0 ${
                             t.status === "ok" ? "bg-[#14F195]" : "bg-[#EF4444]"
                           }`}
                         />
                         <span className="text-[#F3F4F6]">{t.label}</span>
-                        <span className="text-[#6B7280]">{t.endpoint}</span>
+                        <span className="min-w-0 break-all text-[#6B7280]">{t.endpoint}</span>
                       </div>
                       <div className="flex items-center gap-3 text-[#9CA3AF]">
                         <span>{t.recordCount} rec</span>
@@ -973,7 +1030,7 @@ export function BriefDashboard() {
                   window.scrollTo({ top: 0 });
                 }}
                 aria-current={active ? "page" : undefined}
-                className={`flex flex-col items-center gap-1 py-2.5 font-mono-num text-[10px] uppercase tracking-wider transition ${
+                className={`flex min-h-[56px] flex-col items-center justify-center gap-1 py-2 font-mono-num text-[11px] uppercase tracking-wider transition ${
                   active ? "text-[#14F195]" : "text-[#6B7280] hover:text-[#F3F4F6]"
                 }`}
               >
@@ -995,7 +1052,7 @@ export function BriefDashboard() {
             href="https://www.coingecko.com/en/api"
             target="_blank"
             rel="noreferrer"
-            className="text-[#14F195] hover:underline"
+            className="inline-flex min-h-[44px] items-center text-[#14F195] hover:underline sm:min-h-0"
           >
             Data by Coingecko API
           </a>

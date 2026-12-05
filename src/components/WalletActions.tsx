@@ -42,9 +42,9 @@ import {
 type Panel = "send" | "receive" | "swap" | null;
 
 const btnPrimary =
-  "flex items-center justify-center gap-1.5 border border-[#14F195] bg-[#14F195] px-3 py-2 font-mono-num text-xs font-semibold uppercase tracking-wider text-[#0D0E10] transition hover:bg-[#2ef5a3] disabled:cursor-not-allowed disabled:opacity-50";
+  "flex min-h-[44px] items-center justify-center gap-1.5 border border-[#14F195] bg-[#14F195] px-3 py-2 font-mono-num text-xs font-semibold uppercase tracking-wider text-[#0D0E10] transition hover:bg-[#2ef5a3] disabled:cursor-not-allowed disabled:opacity-50";
 const inputCls =
-  "w-full border border-[#26292E] bg-[#0D0E10] px-3 py-2 font-mono-num text-sm text-[#F3F4F6] outline-none placeholder:text-[#6B7280] focus:border-[#14F195]";
+  "min-h-[44px] w-full border border-[#26292E] bg-[#0D0E10] px-3 py-2 font-mono-num text-sm text-[#F3F4F6] outline-none placeholder:text-[#6B7280] focus:border-[#14F195]";
 const labelCls = "mb-1 block font-mono-num text-[10px] uppercase tracking-wider text-[#9CA3AF]";
 
 function usdOf(t: WalletToken | undefined): number | null {
@@ -105,7 +105,7 @@ function Modal({
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="w-full max-w-md border border-[#26292E] bg-[#141619] p-4"
+        className="max-h-[90vh] w-full max-w-md overflow-y-auto border border-[#26292E] bg-[#141619] p-4 pb-6"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-4 flex items-center justify-between">
@@ -114,9 +114,9 @@ function Modal({
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="text-[#9CA3AF] hover:text-white"
+            className="-mr-2 flex h-11 w-11 items-center justify-center text-[#9CA3AF] hover:text-white"
           >
-            <X className="h-4 w-4" />
+            <X className="h-5 w-5" />
           </button>
         </div>
         {children}
@@ -320,7 +320,7 @@ function SendPanel({
               </label>
               <button
                 type="button"
-                className="mb-1 font-mono-num text-[10px] uppercase text-[#14F195]"
+                className="-my-2 py-2 pl-3 font-mono-num text-[11px] uppercase text-[#14F195]"
                 onClick={() => token && setAmount(rawToDecimalString(maxRaw, token.decimals))}
               >
                 Max {formatAmount(maxUi)}
@@ -590,7 +590,7 @@ function SwapPanel({
             </label>
             <button
               type="button"
-              className="mb-1 font-mono-num text-[10px] uppercase text-[#14F195]"
+              className="-my-2 py-2 pl-3 font-mono-num text-[11px] uppercase text-[#14F195]"
               onClick={() => from && setAmount(rawToDecimalString(maxRaw, from.decimals))}
             >
               Max {formatAmount(maxUi)}
@@ -812,7 +812,7 @@ export function WalletActions({
           type="button"
           onClick={() => void refresh()}
           aria-label="Refresh balances"
-          className="text-[#9CA3AF] hover:text-white"
+          className="-mr-2 -mt-2 flex h-11 w-11 items-center justify-center text-[#9CA3AF] hover:text-white"
           disabled={loading}
         >
           <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
