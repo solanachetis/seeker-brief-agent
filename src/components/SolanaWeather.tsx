@@ -77,8 +77,8 @@ function SolCurve24h({ points }: { points: number[] }) {
   const last = coords[coords.length - 1];
 
   return (
-    <div className="mb-4 rounded-[24px] border border-white/15 bg-white/[0.14] p-4 backdrop-blur-md">
-      <div className="mb-2 flex items-center justify-between text-[11px] font-medium text-white/80">
+    <div className="mb-4 rounded-[24px] border border-white/20 bg-slate-950/35 p-4 backdrop-blur-md">
+      <div className="mb-2 flex items-center justify-between text-xs font-medium text-white/90">
         <span>SOL · Last 24h</span>
         <span className="font-mono-num">
           ${min.toFixed(2)} – ${max.toFixed(2)}
@@ -163,10 +163,10 @@ export function SolanaWeather({
 
   const heroGradient =
     sky.theme === "clear"
-      ? "from-[#3588E0] via-[#5AA9EC] to-[#7BC2F5] shadow-[#1e5fa8]/30"
+      ? "from-[#1B5EA8] via-[#2C78C7] to-[#3B8AD8] shadow-[#0f3566]/35"
       : sky.theme === "storm"
-        ? "from-[#2F3542] via-[#475063] to-[#5D677A] shadow-black/30"
-        : "from-[#171E4F] via-[#262B66] to-[#3A357A] shadow-black/30";
+        ? "from-[#272D38] via-[#3A4354] to-[#4B5568] shadow-black/35"
+        : "from-[#141A45] via-[#22275C] to-[#322D6B] shadow-black/35";
 
   return (
     <>

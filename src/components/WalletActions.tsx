@@ -937,7 +937,7 @@ export function WalletActions({
 
   if (!connected || !publicKey) {
     return (
-      <section className="mb-4 overflow-hidden rounded-[24px] border border-white/15 bg-white/[0.14] p-4 backdrop-blur-md">
+      <section className="mb-4 overflow-hidden rounded-[24px] border border-white/20 bg-slate-950/35 p-4 backdrop-blur-md">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-xs font-medium text-white/80">
@@ -964,10 +964,10 @@ export function WalletActions({
   const address = publicKey.toBase58();
 
   return (
-    <section className="mb-4 rounded-[24px] border border-white/15 bg-white/[0.14] p-4 backdrop-blur-md">
+    <section className="mb-4 rounded-[24px] border border-white/20 bg-slate-950/35 p-4 backdrop-blur-md">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-xs text-white/75">
+          <p className="text-xs font-medium text-white/85">
             My wallet · {address.slice(0, 4)}…{address.slice(-4)}
           </p>
           <p className="mt-1 text-[34px] font-semibold tracking-tight leading-tight text-white">
@@ -979,7 +979,7 @@ export function WalletActions({
                   ? "…"
                   : "—"}
           </p>
-          <p className="text-xs text-white/75">
+          <p className="text-xs font-medium text-white/85">
             {sol && totalUsd != null ? `${formatAmount(sol.uiAmount)} SOL · ` : ""}
             {tokens ? `${tokens.length} asset${tokens.length > 1 ? "s" : ""}` : ""}
           </p>

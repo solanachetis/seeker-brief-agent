@@ -33,20 +33,20 @@ body {
 /* Dynamic iOS-Weather sky themes driven by live SOL 24h & wallet alerts */
 html[data-sky="clear"],
 html[data-sky="clear"] body {
-  background-color: #2f80d8;
-  background-image: linear-gradient(180deg, #2b74c9 0%, #4e9ce6 55%, #2b6cb0 100%);
+  background-color: #1b569e;
+  background-image: linear-gradient(180deg, #184e91 0%, #276bb8 55%, #163f73 100%);
 }
 
 html[data-sky="storm"],
 html[data-sky="storm"] body {
-  background-color: #262c38;
-  background-image: linear-gradient(180deg, #262c38 0%, #434b5c 55%, #232833 100%);
+  background-color: #202632;
+  background-image: linear-gradient(180deg, #1f2530 0%, #363e4f 55%, #1c212b 100%);
 }
 
 html[data-sky="night"],
 html[data-sky="night"] body {
   background-color: #0d1333;
-  background-image: linear-gradient(180deg, #0d1333 0%, #1d2357 55%, #16183d 100%);
+  background-image: linear-gradient(180deg, #0d1333 0%, #1d2357 55%, #141738 100%);
 }
 
 /* Maquette B: numbers stay aligned but use the same rounded sans font. */
