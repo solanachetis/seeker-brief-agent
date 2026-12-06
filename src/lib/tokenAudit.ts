@@ -4,6 +4,7 @@ import {
   safeTwitterHandle,
   sanitizeCoinGeckoId,
 } from "./security";
+import { SOL_NATIVE_PLACEHOLDER, WSOL_MINT, isCoreMint } from "./coreAssets";
 
 const COINGECKO_PRO_BASE = "https://pro-api.coingecko.com/api/v3";
 
@@ -35,7 +36,13 @@ export interface TokenAuditResult {
   description: string | null;
   top5ConcentrationPct: number;
   top10ConcentrationPct: number;
-  concentrationVerdict: "healthy" | "moderate" | "high-whale-risk";
+  /**
+   * "core-liquidity": SOL, USDC, USDT, JUP. Their top holders are pools and
+   * exchanges, so the concentration is not a whale-risk signal.
+   */
+  concentrationVerdict: "healthy" | "moderate" | "high-whale-risk" | "core-liquidity";
+  /** The token is a core liquid Solana asset (see coreAssets.ts). */
+  coreAsset: boolean;
   holders: TopHolderItem[];
   traders: TopTraderItem[];
   sparkline7d: number[];
@@ -170,8 +177,14 @@ interface RawMarketChart {
   prices?: Array<[number, number]>;
 }
 
-const SOL_NATIVE_PLACEHOLDER = "11111111111111111111111111111111";
-const WSOL_MINT = "So11111111111111111111111111111111111111112";
+/** Concentration verdict from the top-10 share; core assets are never "whale risk". */
+export function concentrationVerdictFor(
+  top10Pct: number,
+  coreAsset: boolean
+): TokenAuditResult["concentrationVerdict"] {
+  if (coreAsset) return "core-liquidity";
+  return top10Pct >= 50 ? "high-whale-risk" : top10Pct >= 25 ? "moderate" : "healthy";
+}
 
 export async function auditSolanaToken(
   rawMint: string,
@@ -259,12 +272,8 @@ export async function auditSolanaToken(
     0
   );
 
-  const concentrationVerdict: TokenAuditResult["concentrationVerdict"] =
-    top10ConcentrationPct >= 50
-      ? "high-whale-risk"
-      : top10ConcentrationPct >= 25
-      ? "moderate"
-      : "healthy";
+  const coreAsset = isCoreMint(mint);
+  const concentrationVerdict = concentrationVerdictFor(top10ConcentrationPct, coreAsset);
 
   const traders: TopTraderItem[] = (rawTraders?.data?.attributes?.traders ?? [])
     .slice(0, 5)
@@ -296,6 +305,7 @@ export async function auditSolanaToken(
     top5ConcentrationPct: Math.round(top5ConcentrationPct * 100) / 100,
     top10ConcentrationPct: Math.round(top10ConcentrationPct * 100) / 100,
     concentrationVerdict,
+    coreAsset,
     holders,
     traders,
     sparkline7d,

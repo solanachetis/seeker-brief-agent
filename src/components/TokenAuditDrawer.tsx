@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import type { WalletHolding } from "@/lib/coingecko";
 import type { TokenAuditResult } from "@/lib/tokenAudit";
+import { SOL_NATIVE_PLACEHOLDER } from "@/lib/coreAssets";
 
 interface TokenAuditDrawerProps {
   holding: WalletHolding | null;
@@ -83,6 +84,10 @@ export function TokenAuditDrawer({
 }: TokenAuditDrawerProps) {
   if (!holding || typeof document === "undefined") return null;
 
+  const isCore = holding.tier === "core" || audit?.coreAsset === true;
+  const isNativeSol =
+    holding.tokenType === "native" || holding.address === SOL_NATIVE_PLACEHOLDER;
+
   // Portal to <body>: a backdrop-filter ancestor (the glass wallet card) would
   // otherwise trap this fixed drawer inside the card.
   return createPortal(
@@ -96,11 +101,13 @@ export function TokenAuditDrawer({
                 {holding.symbol}
               </span>
               <span className="rounded-full border border-[#14F195]/40 bg-[#14F195]/10 px-1.5 py-0.5 font-mono-num text-[10px] uppercase text-[#14F195]">
-                LONG-TAIL AUDIT
+                {isCore ? "CORE ASSET" : "LONG-TAIL AUDIT"}
               </span>
             </div>
             <p className="font-mono-num text-[11px] text-[#8189B3]">
-              {holding.address.slice(0, 8)}…{holding.address.slice(-8)}
+              {isNativeSol
+                ? "Native SOL"
+                : `${holding.address.slice(0, 8)}…${holding.address.slice(-8)}`}
             </p>
           </div>
           <button
@@ -204,6 +211,12 @@ export function TokenAuditDrawer({
                       MODERATE
                     </span>
                   )}
+                  {audit.concentrationVerdict === "core-liquidity" && (
+                    <span className="inline-flex items-center gap-1 rounded-full border border-[#14F195]/40 bg-[#14F195]/10 px-1.5 py-0.5 font-mono-num text-[10px] uppercase text-[#14F195]">
+                      <ShieldCheck className="h-3 w-3" />
+                      POOLS &amp; EXCHANGES
+                    </span>
+                  )}
                   {audit.concentrationVerdict === "healthy" && (
                     <span className="inline-flex items-center gap-1 rounded-full border border-[#14F195]/40 bg-[#14F195]/10 px-1.5 py-0.5 font-mono-num text-[10px] uppercase text-[#14F195]">
                       <ShieldCheck className="h-3 w-3" />
@@ -211,6 +224,13 @@ export function TokenAuditDrawer({
                     </span>
                   )}
                 </div>
+
+                {audit.concentrationVerdict === "core-liquidity" && (
+                  <p className="mt-2 text-[11px] leading-snug text-[#B4BAD9]">
+                    Core Solana asset: its largest holders are DEX pools, bridges and
+                    exchange wallets, not whales. Not a risk signal.
+                  </p>
+                )}
 
                 <div className="mt-2.5 space-y-2 font-mono-num text-xs">
                   <div>

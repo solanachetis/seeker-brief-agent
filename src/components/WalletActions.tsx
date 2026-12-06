@@ -26,6 +26,7 @@ import { BASE58_ADDRESS_RE, QrScannerModal, type ScannedQr } from "./QrScannerMo
 import { TokenAuditDrawer } from "./TokenAuditDrawer";
 import { haptic } from "@/lib/haptics";
 import { computeSwapGuard } from "@/lib/swapGuard";
+import { CORE_VERIFIED_MINTS } from "@/lib/coreAssets";
 import {
   POPULAR_TOKENS,
   SOL_FEE_RESERVE,
@@ -479,13 +480,6 @@ interface SwapQuote {
   key: string;
 }
 
-/** Core liquid assets that skip the long-tail Swap Guard audit call. */
-const CORE_VERIFIED_MINTS = new Set([
-  SOL_MINT,
-  "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", // USDC
-  "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB", // USDT
-  "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN", // JUP
-]);
 
 function SwapPanel({
   tokens,
@@ -1090,6 +1084,12 @@ export function WalletActions({
       ? tokens.reduce((s, t) => s + (usdOf(t) ?? 0), 0)
       : null;
   const address = publicKey.toBase58();
+  // Same rule as the Holdings list: an asset counts once it is worth at least $0.01.
+  // Native SOL always counts; the rest (dust, spam, unpriced) is shown apart.
+  const pricedCount = tokens
+    ? tokens.filter((t, i) => i === 0 || (usdOf(t) ?? 0) >= 0.01).length
+    : 0;
+  const otherCount = tokens ? tokens.length - pricedCount : 0;
 
   // The audit drawer is built around a wallet holding: describe the scanned token
   // with what we know (your balance if you hold it, otherwise zero).
@@ -1128,7 +1128,12 @@ export function WalletActions({
           </p>
           <p className="text-xs font-medium text-white/85">
             {sol && totalUsd != null ? `${formatAmount(sol.uiAmount)} SOL · ` : ""}
-            {tokens ? `${tokens.length} asset${tokens.length > 1 ? "s" : ""}` : ""}
+            {tokens ? `${pricedCount} asset${pricedCount > 1 ? "s" : ""}` : ""}
+            {otherCount > 0 && (
+              <span className="text-white/60">
+                {` · +${otherCount} unpriced`}
+              </span>
+            )}
           </p>
         </div>
         <button

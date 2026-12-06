@@ -787,9 +787,9 @@ export async function gatherMarketSnapshot(
   return {
     walletAddress,
     totalValueUsd: toNum(balAttrs?.total_value_usd) + stakedSolUsd,
-    totalHoldingsCount:
-      (toNum(balAttrs?.total_holdings) || holdings.length) +
-      (nativeStake.stakedSol > 0 ? 1 : 0),
+    // Count what the Holdings list shows (worth at least $0.01), not the
+    // dust and spam tokens CoinGecko's total_holdings also includes.
+    totalHoldingsCount: holdings.length + (nativeStake.stakedSol > 0 ? 1 : 0),
     coreValueUsd,
     longTailValueUsd,
     stakedSol: nativeStake.stakedSol,

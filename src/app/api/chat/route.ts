@@ -11,6 +11,7 @@ import {
   readSafeJsonBody,
   sanitizeCoinGeckoId,
 } from "@/lib/security";
+import { roundNumbersDeep, toPlainAnswer } from "@/lib/answerFormat";
 
 interface ChatRequest {
   question?: string;
@@ -88,7 +89,9 @@ function buildDeterministicAnswer(
     }
     const topTrader = audit.traders[0];
     const verdictText =
-      audit.concentrationVerdict === "high-whale-risk"
+      audit.concentrationVerdict === "core-liquidity"
+        ? "core asset: these are DEX pools and exchange wallets, not whales"
+        : audit.concentrationVerdict === "high-whale-risk"
         ? "HIGH whale concentration risk"
         : audit.concentrationVerdict === "moderate"
         ? "moderate holder concentration"
@@ -231,27 +234,67 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    const prompt = `You are Seeker Brief Agent, a concise, grounded Solana portfolio analyst answering a follow-up question.
+    // Numbers are rounded before the model sees them, so it cannot echo
+    // "$4.51945911754881"; traces are left out (they are shown as sources).
+    const promptAudit = audit
+      ? roundNumbersDeep({
+          symbol: audit.symbol,
+          name: audit.name,
+          coreAsset: audit.coreAsset,
+          gtScore: audit.gtScore,
+          top5ConcentrationPct: audit.top5ConcentrationPct,
+          top10ConcentrationPct: audit.top10ConcentrationPct,
+          concentrationVerdict: audit.concentrationVerdict,
+          change7dPct: audit.change7dPct,
+          topHolders: audit.holders.slice(0, 5).map((h) => ({
+            rank: h.rank,
+            label: h.label,
+            percentage: h.percentage,
+            valueUsd: h.valueUsd,
+          })),
+          topTraders: audit.traders.slice(0, 3).map((t) => ({
+            realizedPnlUsd: t.realizedPnlUsd,
+            buyCount: t.buyCount,
+            sellCount: t.sellCount,
+          })),
+        })
+      : null;
+
+    const prompt = `You are Seeker Weather's assistant, a concise, grounded Solana portfolio analyst answering a question on a phone screen.
 STRICT RULES:
 - Use ONLY numbers present in the JSON data below. Never invent prices or metrics.
 - No financial advice.
-- Keep your answer under 120 words, structured with short bullet points.
+- Under 100 words: one short sentence, then 2 to 4 bullet lines starting with "• ".
+- Plain text only: no Markdown, no asterisks, no backticks, no headings.
+- Never write JSON field names (like riskHoldingsCount or longTailValueUsd); say it in plain words.
+- Dollar amounts with 2 decimals ($4.52), large ones shortened ($16.06B). Percentages with at most 2 decimals.
+- For a drop write "down 14.51%", never "down -14.51%".
+- If concentrationVerdict is "core-liquidity", explain that the biggest holders of this core asset are DEX pools and exchanges, so it is not a whale risk.
 
 User Question: ${question}
 
 Wallet Snapshot:
-${JSON.stringify({
-  totalValueUsd: snapshot.totalValueUsd,
-  coreValueUsd: snapshot.coreValueUsd,
-  longTailValueUsd: snapshot.longTailValueUsd,
-  riskHoldingsCount: snapshot.riskHoldingsCount,
-  topHoldings: snapshot.holdings.slice(0, 8),
-  solanaTrendingPools: snapshot.solanaTrendingPools.slice(0, 4),
-  news: snapshot.news.slice(0, 4).map((n) => n.title),
-})}
+${JSON.stringify(
+  roundNumbersDeep({
+    totalValueUsd: snapshot.totalValueUsd,
+    coreValueUsd: snapshot.coreValueUsd,
+    longTailValueUsd: snapshot.longTailValueUsd,
+    thinLiquidityTokenCount: snapshot.riskHoldingsCount,
+    topHoldings: snapshot.holdings.slice(0, 8).map((h) => ({
+      symbol: h.symbol,
+      name: h.name,
+      tier: h.tier,
+      valueUsd: h.valueUsd,
+      change24hPct: h.change24hPct,
+      liquidityUsd: h.liquidityUsd,
+    })),
+    solanaTrendingPools: snapshot.solanaTrendingPools.slice(0, 4),
+    news: snapshot.news.slice(0, 4).map((n) => n.title),
+  })
+)}
 
 Live Token Audit Tool Output:
-${audit ? JSON.stringify(audit) : "null"}`;
+${promptAudit ? JSON.stringify(promptAudit) : "null"}`;
 
     const modelsToTry: Array<{
       model: string;
@@ -301,8 +344,9 @@ ${audit ? JSON.stringify(audit) : "null"}`;
               content?: { parts?: Array<{ text?: string }> };
             }>;
           };
-          const text =
+          const raw =
             payload.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+          const text = raw ? toPlainAnswer(raw) : "";
           if (text) {
             const response: ChatResponse = {
               answer: text,
