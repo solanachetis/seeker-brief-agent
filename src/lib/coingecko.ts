@@ -130,6 +130,8 @@ export interface MarketSnapshot {
   /** SOL spot price and 24h change, always filled when CoinGecko answers (drives the Solana weather card). */
   solPriceUsd: number;
   solChange24hPct: number | null;
+  /** 24h hourly SOL USD price points from CoinGecko market_chart (drives the weather curve). */
+  solSparkline24h: number[];
   fetchedAt: string;
 }
 
@@ -359,6 +361,10 @@ interface RawTokenizedStock {
   market_cap?: number | null;
 }
 
+interface RawSolMarketChart {
+  prices?: Array<[number, number]>;
+}
+
 export async function gatherMarketSnapshot(
   walletAddress: string
 ): Promise<MarketSnapshot> {
@@ -380,6 +386,7 @@ export async function gatherMarketSnapshot(
     rawMovers,
     rawSolPools,
     rawTokenizedStocks,
+    rawSolChart24h,
     nativeStake,
   ] = await Promise.all([
     fetchCg<RawBalancesResponse>(
@@ -435,6 +442,13 @@ export async function gatherMarketSnapshot(
       "tokenized-stocks",
       "Tokenized Stocks & RWA Markets",
       `/coins/markets?vs_currency=usd&category=tokenized-stock&order=market_cap_desc&per_page=5&page=1`,
+      apiKey,
+      traces
+    ),
+    fetchCg<RawSolMarketChart>(
+      "sol-chart-24h",
+      "SOL 24h Weather Curve",
+      `/coins/solana/market_chart?vs_currency=usd&days=1`,
       apiKey,
       traces
     ),
@@ -752,6 +766,24 @@ export async function gatherMarketSnapshot(
       ? "Elevated Risk"
       : "High Risk";
 
+  const rawPrices = rawSolChart24h?.prices ?? [];
+  const step = Math.max(1, Math.floor(rawPrices.length / 24));
+  const solSparkline24h: number[] = [];
+  for (let i = 0; i < rawPrices.length; i += step) {
+    const p = rawPrices[i]?.[1];
+    if (typeof p === "number" && Number.isFinite(p)) solSparkline24h.push(p);
+  }
+  if (rawPrices.length > 0) {
+    const last = rawPrices[rawPrices.length - 1]?.[1];
+    if (
+      typeof last === "number" &&
+      Number.isFinite(last) &&
+      solSparkline24h[solSparkline24h.length - 1] !== last
+    ) {
+      solSparkline24h.push(last);
+    }
+  }
+
   return {
     walletAddress,
     totalValueUsd: toNum(balAttrs?.total_value_usd) + stakedSolUsd,
@@ -776,6 +808,7 @@ export async function gatherMarketSnapshot(
     traces,
     solPriceUsd,
     solChange24hPct: solChange24h,
+    solSparkline24h,
     fetchedAt: new Date().toISOString(),
   };
 }

@@ -1,20 +1,26 @@
-# Seeker Brief Agent
+# Seeker Brief Agent — Solana Seeker Weather Wallet
 
-**Long Tail: A Solana Hackathon (CoinGecko API × Superteam) — AI Agents Track**
+**Long Tail: A Solana Hackathon (CoinGecko API × Superteam) — Seeker Mobile Apps & AI Agents**
 
 - **Live Demo**: https://seeker-brief-agent.meme-war-server.workers.dev
+- **Solana Seeker Android APK**: `android-webshell/build/SeekerBrief.apk` (`app.seekerbrief.wallet`)
 
-**Seeker Brief Agent** is a transparent, verifiable Solana & long-tail morning brief agent designed for **Solana Seeker** users. Paste any Solana wallet address or `.skr` Seeker ID domain and the agent scans onchain holdings, checks DEX liquidity risk, cross-references live CoinGecko news, analyst insights, and trending Solana DEX pools, and outputs a concise English briefing where **every signal cites the exact CoinGecko API call behind it**.
+**Seeker Brief Agent** is a Solana Seeker mobile wallet companion and verifiable AI morning brief agent. It greets users with a live **Solana Weather** forecast (adaptive Clear / Storm / Night sky + 24h SOL curve + wallet momentum), lets them **Send** (with `.skr` resolution & **Seeker Camera QR Scanner**), **Receive**, and **Swap** via Jupiter V2 protected by **Swap Guard** (pre-swap CoinGecko Pro GT Score & whale concentration audit), while verifying **Seeker Genesis Token (SGT)** ownership on-chain.
 
-> **Data by Coingecko API** — All market, onchain wallet, PnL, news, insights, and Solana DEX pool data are fetched live from the CoinGecko Pro API (Analyst plan).
+> **Data by Coingecko API** — All market, onchain wallet, PnL, 24h curve, news, insights, and Solana DEX pool data are fetched live from the CoinGecko Pro API (Analyst plan), with a **"Show API"** verification drawer citing every endpoint called.
 
 ---
 
 ## Features
 
-- **Solana Wallet & `.skr` Seeker ID Resolution**: Accepts base58 addresses or `.skr` domains resolved directly on Solana Mainnet via AllDomains (`@onsol/tldparser`).
-- **Core vs Long-Tail & Liquidity Risk Audit**: Splits holdings into **Core Solana**, **Liquid Long-Tail**, and **Thin-Liquidity Risk** (`< $5,000` onchain DEX reserve) so users aren't misled by spoofed airdrop dust.
-- **12-Endpoint Live CoinGecko Analyst Pipeline** (8 for the brief, 4 for the token audit):
+- **Dynamic Solana Weather UI**: Adaptive sky theme (`Clear` / `Storm` / `Night`), live **SOL 24h SVG curve**, 24h wallet momentum bars, and one-tap alert/news/token tiles.
+- **In-App Seeker Wallet (Send, Receive, Swap)**:
+  - Connects via **Seeker Connect / Mobile Wallet Adapter (MWA 2.0)** — never touches private keys.
+  - **Swap Guard (CoinGecko Pro)**: Automatically audits non-core output tokens before Jupiter V2 swaps (GT Score, Top-5 whale concentration, price impact) with explicit confirmation on high-risk long-tail tokens.
+  - **Camera QR Scanner**: Scan Solana wallet QR codes and `solana:` Solana Pay URIs directly with the Seeker camera (`BarcodeDetector` + Android WebView `CAMERA` runtime permission).
+- **Seeker Identity (SGT + `.skr`)**: Verifies **Seeker Genesis Token (SGT)** Token-2022 group membership (`GT22s89nU4iWFkNXj1Bw6uYhJJWDRPpShHt4Bk8f99Te`) and resolves `.skr` Seeker ID domains forward & reverse on Solana Mainnet via AllDomains (`@onsol/tldparser`).
+- **Core vs Long-Tail & Liquidity Risk Audit**: Splits holdings into **Core Solana**, **Liquid Long-Tail**, and **Thin-Liquidity Risk** (`< $5,000` onchain DEX reserve).
+- **13-Endpoint Live CoinGecko Analyst Pipeline** (9 for the brief & weather, 4 for the token audit & Swap Guard):
   1. `GET /onchain/wallets/{address}/balances?networks=solana`
   2. `GET /onchain/wallets/{address}/pnl?networks=solana`
   3. `GET /news?page=1`
@@ -22,11 +28,12 @@
   5. `GET /search/trending`
   6. `GET /coins/top_gainers_losers?vs_currency=usd&duration=24h&top_coins=300`
   7. `GET /onchain/networks/solana/trending_pools?include=base_token`
-  8. `GET /onchain/networks/solana/tokens/{address}/info`
-  9. `GET /onchain/networks/solana/tokens/{address}/top_holders?holders=10`
-  10. `GET /onchain/networks/solana/tokens/{address}/top_traders?traders=5`
-  11. `GET /coins/{id}/market_chart?vs_currency=usd&days=7`
-  12. `GET /coins/markets?vs_currency=usd&category=tokenized-stock` (Tokenized Stocks & RWA Pulse)
+  8. `GET /coins/markets?vs_currency=usd&category=tokenized-stock` (Tokenized Stocks & RWA Pulse)
+  9. `GET /coins/solana/market_chart?vs_currency=usd&days=1` (SOL 24h Weather Curve)
+  10. `GET /onchain/networks/solana/tokens/{address}/info`
+  11. `GET /onchain/networks/solana/tokens/{address}/top_holders?holders=10`
+  12. `GET /onchain/networks/solana/tokens/{address}/top_traders?traders=5`
+  13. `GET /coins/{id}/market_chart?vs_currency=usd&days=7`
 - **1-Click Long-Tail Token Audit Drawer**: Click any holding to inspect whale concentration (Top 5 & Top 10), smart-money top traders PnL, GT Score, and a 7-day price sparkline.
 - **Interactive Tool-Calling Agent Chat**: Ask follow-up questions about risk, trending Solana DEX pools, or any specific token in the wallet to trigger live CoinGecko audit tool calls with cited endpoints.
 - **Grounded AI Synthesis**: Uses Gemini (`gemini-3.8-flash`) when `GEMINI_API_KEY` is provided, with an automatic deterministic analyst fallback so the app works out-of-the-box with zero hallucinations.

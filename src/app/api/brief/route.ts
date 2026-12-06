@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { resolveSolanaInput } from "@/lib/solanaIdentity";
+import { resolveSolanaInput, verifySeekerIdentity } from "@/lib/solanaIdentity";
 import { gatherMarketSnapshot } from "@/lib/coingecko";
 import { generateMorningBrief } from "@/lib/briefAgent";
 import {
@@ -36,8 +36,17 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const identity = await resolveSolanaInput(rawWallet);
-    const snapshot = await gatherMarketSnapshot(identity.address);
+    const baseIdentity = await resolveSolanaInput(rawWallet);
+    const [snapshot, seekerProfile] = await Promise.all([
+      gatherMarketSnapshot(baseIdentity.address),
+      verifySeekerIdentity(baseIdentity.address, baseIdentity.domain),
+    ]);
+    const identity = {
+      ...baseIdentity,
+      domain: baseIdentity.domain ?? seekerProfile.skrDomain,
+      hasSgt: seekerProfile.hasSgt,
+      sgtMint: seekerProfile.sgtMint,
+    };
     const brief = await generateMorningBrief(identity, snapshot);
 
     return NextResponse.json(

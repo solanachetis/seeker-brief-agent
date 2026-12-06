@@ -27,6 +27,26 @@ body {
   font-family: var(--font-inter), ui-sans-serif, system-ui, -apple-system,
     sans-serif;
   -webkit-font-smoothing: antialiased;
+  transition: background-image 0.5s ease, background-color 0.5s ease;
+}
+
+/* Dynamic iOS-Weather sky themes driven by live SOL 24h & wallet alerts */
+html[data-sky="clear"],
+html[data-sky="clear"] body {
+  background-color: #164e8a;
+  background-image: linear-gradient(180deg, #1e5fa8 0%, #2b7bc4 52%, #173a6b 100%);
+}
+
+html[data-sky="storm"],
+html[data-sky="storm"] body {
+  background-color: #1d222c;
+  background-image: linear-gradient(180deg, #232936 0%, #373f50 55%, #1c202a 100%);
+}
+
+html[data-sky="night"],
+html[data-sky="night"] body {
+  background-color: #0b1226;
+  background-image: linear-gradient(180deg, #1a1240 0%, #0f1b3d 55%, #0b1226 100%);
 }
 
 /* Maquette B: numbers stay aligned but use the same rounded sans font. */

@@ -1,8 +1,10 @@
 package app.seekerbrief.wallet;
 
+import android.Manifest;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.Insets;
 import android.net.Uri;
@@ -13,6 +15,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.webkit.ConsoleMessage;
+import android.webkit.PermissionRequest;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
@@ -24,9 +27,11 @@ import java.util.Locale;
 
 public class MainActivity extends Activity {
     private static final String TAG = "SeekerBriefWeb";
+    private static final int REQ_CAMERA_PERMISSION = 1001;
     private static final String APP_URL = BuildConfig.APP_URL;
     private static final String APP_HOST = BuildConfig.APP_HOST;
     private WebView webView;
+    private PermissionRequest pendingCameraRequest;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -104,6 +109,38 @@ public class MainActivity extends Activity {
         }
 
         webView.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public void onPermissionRequest(final PermissionRequest request) {
+                if (request == null || request.getOrigin() == null) return;
+                String originHost = request.getOrigin().getHost();
+                boolean isOwnOrigin = originHost != null
+                        && (APP_HOST.equalsIgnoreCase(originHost)
+                            || ("localhost".equalsIgnoreCase(APP_HOST)
+                                && ("localhost".equalsIgnoreCase(originHost) || "127.0.0.1".equals(originHost))));
+                boolean asksVideo = false;
+                for (String res : request.getResources()) {
+                    if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(res)) {
+                        asksVideo = true;
+                        break;
+                    }
+                }
+                if (!isOwnOrigin || !asksVideo) {
+                    request.deny();
+                    return;
+                }
+                runOnUiThread(() -> {
+                    if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                        request.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE});
+                    } else {
+                        if (pendingCameraRequest != null) {
+                            pendingCameraRequest.deny();
+                        }
+                        pendingCameraRequest = request;
+                        requestPermissions(new String[]{Manifest.permission.CAMERA}, REQ_CAMERA_PERMISSION);
+                    }
+                });
+            }
+
             @Override
             public boolean onConsoleMessage(ConsoleMessage consoleMessage) {
                 if (consoleMessage != null) {
@@ -254,6 +291,22 @@ public class MainActivity extends Activity {
         } catch (Exception e) {
             Log.w(TAG, "Error launching URI: " + uri, e);
             return true;
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == REQ_CAMERA_PERMISSION && pendingCameraRequest != null) {
+            boolean granted = grantResults != null
+                    && grantResults.length > 0
+                    && grantResults[0] == PackageManager.PERMISSION_GRANTED;
+            if (granted) {
+                pendingCameraRequest.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE});
+            } else {
+                pendingCameraRequest.deny();
+            }
+            pendingCameraRequest = null;
         }
     }
 

@@ -313,6 +313,7 @@ export function BriefDashboard() {
         <SolanaWeather
           snapshot={data?.snapshot ?? null}
           brief={data?.brief ?? null}
+          identity={data?.identity ?? null}
           loading={loading}
           isOwnWallet={Boolean(
             data && publicKey && data.identity.address === publicKey.toBase58()

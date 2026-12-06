@@ -11,12 +11,17 @@ import {
   Copy,
   ExternalLink,
   Loader2,
+  QrCode,
   RefreshCw,
   Send,
+  ShieldAlert,
+  ShieldCheck,
   Wallet,
   X,
 } from "lucide-react";
 import type { WalletHolding } from "@/lib/coingecko";
+import type { TokenAuditResult } from "@/lib/tokenAudit";
+import { QrScannerModal } from "./QrScannerModal";
 import {
   POPULAR_TOKENS,
   SOL_FEE_RESERVE,
@@ -219,6 +224,7 @@ function SendPanel({
   const [error, setError] = useState<string | null>(null);
   const [warning, setWarning] = useState<string | null>(null);
   const [result, setResult] = useState<{ signature: string; status: string } | null>(null);
+  const [scanningQr, setScanningQr] = useState(false);
 
   const token = tokens.find((t) => t.mint === mint);
   const maxRaw = token ? maxSpendableRaw(token) : BigInt(0);
@@ -300,9 +306,19 @@ function SendPanel({
             <TokenSelect id="send-token" tokens={tokens} value={mint} onChange={setMint} />
           </div>
           <div>
-            <label htmlFor="send-to" className={labelCls}>
-              Recipient (address or name.skr)
-            </label>
+            <div className="flex items-center justify-between">
+              <label htmlFor="send-to" className={labelCls}>
+                Recipient (address or name.skr)
+              </label>
+              <button
+                type="button"
+                onClick={() => setScanningQr(true)}
+                className="-my-2 inline-flex items-center gap-1 py-2 pl-3 font-mono-num text-[11px] uppercase text-[#14F195]"
+              >
+                <QrCode className="h-3.5 w-3.5" />
+                Scan QR
+              </button>
+            </div>
             <input
               id="send-to"
               className={inputCls}
@@ -313,6 +329,16 @@ function SendPanel({
               spellCheck={false}
             />
           </div>
+          {scanningQr && (
+            <QrScannerModal
+              onDetected={({ recipient: scanned, amount: scannedAmount }) => {
+                setRecipient(scanned);
+                if (scannedAmount) setAmount(scannedAmount);
+                setScanningQr(false);
+              }}
+              onClose={() => setScanningQr(false)}
+            />
+          )}
           <div>
             <div className="flex items-center justify-between">
               <label htmlFor="send-amount" className={labelCls}>
@@ -421,6 +447,14 @@ interface SwapQuote {
   key: string;
 }
 
+/** Core liquid assets that skip the long-tail Swap Guard audit call. */
+const CORE_VERIFIED_MINTS = new Set([
+  SOL_MINT,
+  "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", // USDC
+  "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB", // USDT
+  "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN", // JUP
+]);
+
 function SwapPanel({
   tokens,
   onClose,
@@ -442,7 +476,11 @@ function SwapPanel({
   const [swapping, setSwapping] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<{ signature: string; status: string } | null>(null);
+  const [guardAudit, setGuardAudit] = useState<TokenAuditResult | null>(null);
+  const [guardLoading, setGuardLoading] = useState(false);
+  const [riskAck, setRiskAck] = useState(false);
   const reqSeq = useRef(0);
+  const guardSeq = useRef(0);
 
   // Never quote a token against itself.
   useEffect(() => {
@@ -526,6 +564,42 @@ function SwapPanel({
     return () => clearTimeout(t);
   }, [fetchQuote, result]);
 
+  // Swap Guard: automatically run a live CoinGecko Pro audit on non-core output tokens.
+  useEffect(() => {
+    setRiskAck(false);
+    setGuardAudit(null);
+    if (!outputMint || CORE_VERIFIED_MINTS.has(outputMint)) {
+      setGuardLoading(false);
+      return;
+    }
+    try {
+      new PublicKey(outputMint);
+    } catch {
+      setGuardLoading(false);
+      return;
+    }
+    const seq = ++guardSeq.current;
+    setGuardLoading(true);
+    const timer = setTimeout(() => {
+      void fetch("/api/token-audit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mint: outputMint }),
+      })
+        .then((r) => (r.ok ? (r.json() as Promise<TokenAuditResult>) : null))
+        .then((data) => {
+          if (seq === guardSeq.current) setGuardAudit(data);
+        })
+        .catch(() => {
+          if (seq === guardSeq.current) setGuardAudit(null);
+        })
+        .finally(() => {
+          if (seq === guardSeq.current) setGuardLoading(false);
+        });
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [outputMint]);
+
   async function doSwap() {
     if (!signTransaction) {
       setError("This wallet cannot sign swap transactions.");
@@ -579,6 +653,22 @@ function SwapPanel({
   const outUi =
     quote?.outAmount && outDecimals != null ? fromRawAmount(quote.outAmount, outDecimals) : null;
   const impact = quote?.priceImpactPct != null ? Number(quote.priceImpactPct) : null;
+
+  const isCoreOutput = CORE_VERIFIED_MINTS.has(outputMint);
+  const guardLevel: "core" | "loading" | "safe" | "warn" | "high" = isCoreOutput
+    ? "core"
+    : guardLoading
+      ? "loading"
+      : guardAudit?.concentrationVerdict === "high-whale-risk" ||
+          (guardAudit?.gtScore != null && guardAudit.gtScore < 35) ||
+          (impact != null && Math.abs(impact) > 5)
+        ? "high"
+        : guardAudit?.concentrationVerdict === "moderate" ||
+            (guardAudit?.gtScore != null && guardAudit.gtScore < 60) ||
+            (impact != null && Math.abs(impact) > 2)
+          ? "warn"
+          : "safe";
+  const requiresAck = guardLevel === "high";
 
   return (
     <Modal title="Swap" onClose={onClose}>
@@ -686,6 +776,80 @@ function SwapPanel({
           )}
         </div>
 
+        {/* Swap Guard (CoinGecko Pro pre-swap safety check) */}
+        {outputMint && (
+          <div
+            className={`rounded-xl border p-3 text-xs ${
+              guardLevel === "high"
+                ? "border-[#EF4444]/50 bg-[#EF4444]/10 text-[#FECACA]"
+                : guardLevel === "warn"
+                  ? "border-[#F59E0B]/50 bg-[#F59E0B]/10 text-[#FDE68A]"
+                  : "border-[#14F195]/30 bg-[#14F195]/10 text-[#D1FAE5]"
+            }`}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="flex items-center gap-1.5 font-semibold">
+                {guardLevel === "loading" ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : guardLevel === "high" || guardLevel === "warn" ? (
+                  <ShieldAlert className="h-3.5 w-3.5" />
+                ) : (
+                  <ShieldCheck className="h-3.5 w-3.5" />
+                )}
+                Swap Guard · CoinGecko Pro
+              </span>
+              <span className="font-mono-num text-[10px] uppercase opacity-80">
+                {guardLevel === "core"
+                  ? "Core asset"
+                  : guardLevel === "loading"
+                    ? "Scanning…"
+                    : guardLevel === "high"
+                      ? "High risk"
+                      : guardLevel === "warn"
+                        ? "Caution"
+                        : "Clear"}
+              </span>
+            </div>
+            {guardLevel === "core" ? (
+              <p className="mt-1 text-[11px] opacity-85">
+                Verified liquid Solana core asset.
+              </p>
+            ) : guardLevel === "loading" ? (
+              <p className="mt-1 text-[11px] opacity-85">
+                Checking GT Score &amp; Top-5 whale concentration…
+              </p>
+            ) : guardAudit ? (
+              <div className="mt-1 space-y-1 text-[11px]">
+                <p>
+                  GT Score:{" "}
+                  <strong className="font-mono-num">
+                    {guardAudit.gtScore != null ? `${Math.round(guardAudit.gtScore)}/100` : "N/A"}
+                  </strong>{" "}
+                  · Top 5 holders:{" "}
+                  <strong className="font-mono-num">
+                    {guardAudit.top5ConcentrationPct.toFixed(1)}%
+                  </strong>
+                </p>
+                {requiresAck && (
+                  <label className="mt-1.5 flex cursor-pointer items-center gap-2 text-[11px] text-white">
+                    <input
+                      type="checkbox"
+                      checked={riskAck}
+                      onChange={(e) => setRiskAck(e.target.checked)}
+                      className="h-4 w-4 accent-[#EF4444]"
+                    />
+                    I understand the CoinGecko risk signals for this token.
+                  </label>
+                )}
+              </div>
+            ) : (
+              <p className="mt-1 text-[11px] opacity-85">
+                Token not indexed yet on CoinGecko — verify mint before signing.
+              </p>
+            )}
+          </div>
+        )}
+
         {error && <p className="font-mono-num text-xs text-[#F87171]">{error}</p>}
         {result ? (
           <TxResult signature={result.signature} status={result.status} />
@@ -693,7 +857,13 @@ function SwapPanel({
           <button
             type="button"
             className={`${btnPrimary} w-full`}
-            disabled={swapping || quoting || !quote?.transaction || quote.key !== currentKey}
+            disabled={
+              swapping ||
+              quoting ||
+              !quote?.transaction ||
+              quote.key !== currentKey ||
+              (requiresAck && !riskAck)
+            }
             onClick={() => void doSwap()}
           >
             {swapping ? (
