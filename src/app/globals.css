@@ -1,16 +1,16 @@
 @import "tailwindcss";
 
 :root {
-  --bg: #0b1226;
-  --surface: #1b1f45;
-  --surface-alt: #191c20;
-  --border: #26292e;
-  --border-strong: #3e434c;
-  --text: #f3f4f6;
-  --muted: #9ca3af;
-  --accent: #14f195;
-  --warn: #f59e0b;
-  --danger: #ef4444;
+  --bg: #0f1b3d;
+  --surface: rgba(255, 255, 255, 0.14);
+  --surface-alt: rgba(15, 23, 42, 0.4);
+  --border: rgba(255, 255, 255, 0.14);
+  --border-strong: rgba(255, 255, 255, 0.24);
+  --text: #ffffff;
+  --muted: rgba(255, 255, 255, 0.75);
+  --accent: #93c5fd;
+  --warn: #fbbf24;
+  --danger: #f87171;
 }
 
 * {
@@ -33,20 +33,20 @@ body {
 /* Dynamic iOS-Weather sky themes driven by live SOL 24h & wallet alerts */
 html[data-sky="clear"],
 html[data-sky="clear"] body {
-  background-color: #164e8a;
-  background-image: linear-gradient(180deg, #1e5fa8 0%, #2b7bc4 52%, #173a6b 100%);
+  background-color: #2f80d8;
+  background-image: linear-gradient(180deg, #2b74c9 0%, #4e9ce6 55%, #2b6cb0 100%);
 }
 
 html[data-sky="storm"],
 html[data-sky="storm"] body {
-  background-color: #1d222c;
-  background-image: linear-gradient(180deg, #232936 0%, #373f50 55%, #1c202a 100%);
+  background-color: #262c38;
+  background-image: linear-gradient(180deg, #262c38 0%, #434b5c 55%, #232833 100%);
 }
 
 html[data-sky="night"],
 html[data-sky="night"] body {
-  background-color: #0b1226;
-  background-image: linear-gradient(180deg, #1a1240 0%, #0f1b3d 55%, #0b1226 100%);
+  background-color: #0d1333;
+  background-image: linear-gradient(180deg, #0d1333 0%, #1d2357 55%, #16183d 100%);
 }
 
 /* Maquette B: numbers stay aligned but use the same rounded sans font. */
@@ -78,6 +78,6 @@ html[data-sky="night"] body {
 }
 
 .wallet-adapter-modal-list .wallet-adapter-button:hover {
-  border-color: #14f195 !important;
-  background-color: rgba(255,255,255,.12) !important;
+  border-color: rgba(255,255,255,.45) !important;
+  background-color: rgba(255,255,255,.14) !important;
 }

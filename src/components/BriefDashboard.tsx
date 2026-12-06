@@ -8,6 +8,7 @@ import {
   AlertTriangle,
   ArrowUpRight,
   Check,
+  CloudSun,
   Copy,
   Cpu,
   ExternalLink,
@@ -17,12 +18,9 @@ import {
   Search,
   ShieldAlert,
   Sparkles,
-  Terminal,
   Wallet,
   Newspaper,
   Bot,
-  FileText,
-  Sun,
 } from "lucide-react";
 import { SeekerConnectWalletName } from "./SolanaWalletProvider";
 import type { MarketSnapshot, WalletHolding } from "@/lib/coingecko";
@@ -66,13 +64,12 @@ function fmtPct(v: number | null | undefined): string {
   return `${v >= 0 ? "+" : ""}${v.toFixed(2)}%`;
 }
 
-type AppTab = "wallet" | "brief" | "market" | "agent";
+type AppTab = "wallet" | "news" | "agent";
 
 const APP_TABS: Array<{ id: AppTab; label: string; Icon: typeof Wallet }> = [
-  { id: "wallet", label: "Today", Icon: Sun },
-  { id: "brief", label: "Brief", Icon: FileText },
-  { id: "market", label: "Market", Icon: Newspaper },
-  { id: "agent", label: "Agent", Icon: Bot },
+  { id: "wallet", label: "Wallet", Icon: Wallet },
+  { id: "news", label: "News", Icon: Newspaper },
+  { id: "agent", label: "Assistant", Icon: Bot },
 ];
 
 export function BriefDashboard() {
@@ -91,7 +88,7 @@ export function BriefDashboard() {
   const lastConnectedAddrRef = useRef<string | null>(null);
 
   const [walletInput, setWalletInput] = useState(SAMPLE_WALLETS[0].address);
-  const [showApi, setShowApi] = useState(true);
+  const [showApi, setShowApi] = useState(false);
   const [tab, setTab] = useState<AppTab>("wallet");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -224,48 +221,22 @@ export function BriefDashboard() {
   }
 
   return (
-    <div className="min-h-screen bg-black/20 text-white">
-      {/* Top Specification Bar */}
-      <header className="border-b border-white/10 bg-[#120D33]/70 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2 sm:py-3">
-          <div className="flex min-w-0 items-center gap-3">
-            <div className="flex h-7 w-7 items-center justify-center rounded-lg border border-[#14F195] bg-black/20 text-[#14F195]">
-              <Terminal className="h-4 w-4" />
+    <div className="min-h-screen text-white">
+      {/* Minimal Weather Top Bar */}
+      <header className="border-b border-white/15 bg-black/15 backdrop-blur-md">
+        <div className="mx-auto flex max-w-2xl items-center justify-between gap-3 px-4 py-2.5">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-white/15 text-[#FFE27A]">
+              <CloudSun className="h-4 w-4" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="font-mono-num text-xs font-semibold tracking-wider text-white">
-                  SEEKER BRIEF AGENT
-                </span>
-                <span className="hidden items-center gap-1.5 rounded-xl border border-white/10 bg-black/20 px-1.5 py-0.5 font-mono-num text-[10px] uppercase tracking-wider text-[#14F195] sm:inline-flex">
-                  <span className="h-1.5 w-1.5 animate-pulse bg-[#14F195]" />
-                  LIVE // 12 ENDPOINTS
-                </span>
-              </div>
-              <p className="hidden text-[11px] text-[#B4BAD9] sm:block">
-                Daily Solana &amp; long-tail portfolio briefing, whale audit &amp; tool-calling chat
-              </p>
-            </div>
+            <span className="truncate text-sm font-semibold tracking-tight text-white">
+              Seeker Weather
+            </span>
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setShowApi((v) => !v)}
-              aria-label="Show API calls"
-              aria-pressed={showApi}
-              className={`flex min-w-[44px] items-center justify-center gap-1.5 border px-2.5 py-1 min-h-[44px] sm:min-h-0 font-mono-num text-[11px] uppercase tracking-wider transition ${
-                showApi
-                  ? "border-[#14F195] bg-[#14F195]/10 text-[#14F195]"
-                  : "border-white/10 bg-black/20 text-[#B4BAD9] hover:border-white/20"
-              }`}
-            >
-              <Cpu className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
-              <span className="hidden sm:inline">Show API</span>
-            </button>
-
             {connected && publicKey ? (
-              <div className="flex items-center overflow-hidden rounded-full border border-[#14F195]/50 bg-black/20">
+              <div className="flex items-center overflow-hidden rounded-full border border-white/25 bg-white/15 backdrop-blur-sm">
                 <button
                   type="button"
                   onClick={() => {
@@ -273,17 +244,19 @@ export function BriefDashboard() {
                     setWalletInput(addr);
                     void runBrief(addr);
                   }}
-                  className="flex items-center gap-1.5 px-2.5 py-1 font-mono-num text-[11px] text-[#14F195] hover:bg-[#14F195]/10 min-h-[44px] sm:min-h-0"
+                  className="flex min-h-[40px] items-center gap-1.5 px-3 py-1 font-mono-num text-xs text-white hover:bg-white/10"
                 >
                   <Wallet className="h-3.5 w-3.5" />
-                  {publicKey.toBase58().slice(0, 4)}…{publicKey.toBase58().slice(-4)}
+                  {data?.identity.domain && data.identity.address === publicKey.toBase58()
+                    ? data.identity.domain
+                    : `${publicKey.toBase58().slice(0, 4)}…${publicKey.toBase58().slice(-4)}`}
                 </button>
                 <button
                   type="button"
                   onClick={() => void disconnect()}
                   title="Disconnect wallet"
                   aria-label="Disconnect wallet"
-                  className="flex min-w-[44px] items-center justify-center border-l border-white/10 px-2 py-1 text-[#B4BAD9] hover:text-white min-h-[44px] sm:min-h-0"
+                  className="flex min-h-[40px] min-w-[40px] items-center justify-center border-l border-white/15 px-2 text-white/80 hover:text-white"
                 >
                   <LogOut className="h-3.5 w-3.5" />
                 </button>
@@ -293,22 +266,22 @@ export function BriefDashboard() {
                 type="button"
                 disabled={connecting}
                 onClick={handleConnectWallet}
-                className="flex items-center gap-1.5 rounded-full border border-white bg-white px-3 py-1 min-h-[44px] sm:min-h-0 font-mono-num text-[11px] font-semibold uppercase tracking-wider text-[#1A1240] transition hover:bg-[#E9E4FF] disabled:opacity-60"
+                className="flex min-h-[40px] items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-xs font-semibold text-[#1B2240] shadow-sm transition hover:bg-white/90 disabled:opacity-60"
               >
                 {connecting ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
                 ) : (
                   <Wallet className="h-3.5 w-3.5" />
                 )}
-                Connect Wallet
+                Connect
               </button>
             )}
           </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 pb-24 pt-6">
-        {/* In-app wallet: Send / Receive / Swap (signed by the Seeker wallet) */}
+      <main className="mx-auto max-w-2xl px-4 pb-24 pt-5">
+        {/* Main Wallet Tab: Weather + Send/Receive/Swap + My Tokens */}
         <div hidden={tab !== "wallet"}>
         <SolanaWeather
           snapshot={data?.snapshot ?? null}
@@ -318,13 +291,7 @@ export function BriefDashboard() {
           isOwnWallet={Boolean(
             data && publicKey && data.identity.address === publicKey.toBase58()
           )}
-          onOpenAlerts={() => setTab("brief")}
-          onOpenNews={() => setTab("market")}
-          onOpenTokens={() =>
-            publicKey
-              ? document.getElementById("holdings")?.scrollIntoView({ behavior: "smooth" })
-              : handleConnectWallet()
-          }
+          onOpenNews={() => setTab("news")}
         />
         <WalletActions
           holdings={
@@ -340,8 +307,8 @@ export function BriefDashboard() {
         />
         </div>
 
-        {/* Input Bar */}
-        <section hidden={tab !== "brief"} className="overflow-hidden rounded-[24px] border border-white/10 bg-white/[0.07] p-4">
+        {/* Wallet Lookup Bar (in News tab, for exploring other wallets or .skr) */}
+        <section hidden={tab !== "news"} className="overflow-hidden rounded-[24px] border border-white/15 bg-white/[0.12] p-4 backdrop-blur-md">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <label
               htmlFor="wallet-input"
@@ -438,7 +405,7 @@ export function BriefDashboard() {
         {data && (
           <div className="mt-6 space-y-6">
             {/* Executive Brief Card */}
-            <section hidden={tab !== "brief"} className="overflow-hidden rounded-[24px] border border-white/10 bg-white/[0.07]">
+            <section hidden={tab !== "news"} className="overflow-hidden rounded-[24px] border border-white/15 bg-white/[0.12] backdrop-blur-md">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-4 py-2.5">
                 <div className="flex items-center gap-2 font-mono-num text-[11px] uppercase tracking-wider text-[#14F195]">
                   <Activity className="h-3.5 w-3.5" />
@@ -808,7 +775,7 @@ export function BriefDashboard() {
               </section>
 
               {/* Solana Long-Tail DEX Pools + Tokenized Stocks RWA */}
-              <div hidden={tab !== "market"} className="space-y-6">
+              <div hidden={tab !== "news"} className="space-y-6">
               <section className="overflow-hidden rounded-[24px] border border-white/10 bg-white/[0.07]">
                 <div className="flex items-center justify-between border-b border-white/10 px-4 py-2.5">
                   <span className="inline-flex items-center gap-1.5 font-mono-num text-[11px] uppercase tracking-wider text-white">
@@ -896,7 +863,7 @@ export function BriefDashboard() {
             </div>
 
             {/* News & CoinGecko Insights */}
-            <div hidden={tab !== "market"} className="grid gap-6 md:grid-cols-2">
+            <div hidden={tab !== "news"} className="grid gap-6 md:grid-cols-2">
               <section className="overflow-hidden rounded-[24px] border border-white/10 bg-white/[0.07]">
                 <div className="flex items-center justify-between border-b border-white/10 px-4 py-2.5">
                   <span className="font-mono-num text-[11px] uppercase tracking-wider text-white">
@@ -973,9 +940,9 @@ export function BriefDashboard() {
               </section>
             </div>
 
-            {/* Live Agent API Trace ("Show the API") */}
+            {/* Live Agent API Trace ("Show API" — toggled from footer for judges) */}
             {showApi && (
-              <section hidden={tab !== "brief"} className="overflow-hidden rounded-[24px] border border-white/10 bg-white/[0.07]">
+              <section className="overflow-hidden rounded-[24px] border border-white/15 bg-black/25 backdrop-blur-md">
                 <div className="flex items-center justify-between border-b border-white/10 px-4 py-2.5">
                   <span className="font-mono-num text-[11px] uppercase tracking-wider text-[#14F195]">
                     AGENT TOOL TRACE // COINGECKO PRO ANALYST API
@@ -1031,12 +998,12 @@ export function BriefDashboard() {
         onClose={() => setSelectedHolding(null)}
       />
 
-      {/* Bottom tab bar (mobile-first, like the Seeker's native apps) */}
+      {/* Bottom tab bar (3 simple mobile-first tabs in pure Weather glass) */}
       <nav
         aria-label="Sections"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-[#0B1226]/90 backdrop-blur"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-white/15 bg-black/25 backdrop-blur-xl"
       >
-        <div className="mx-auto grid max-w-6xl grid-cols-4">
+        <div className="mx-auto grid max-w-2xl grid-cols-3">
           {APP_TABS.map(({ id, label, Icon }) => {
             const active = tab === id;
             return (
@@ -1048,11 +1015,11 @@ export function BriefDashboard() {
                   window.scrollTo({ top: 0 });
                 }}
                 aria-current={active ? "page" : undefined}
-                className={`flex min-h-[56px] flex-col items-center justify-center gap-1 py-2 font-mono-num text-[11px] uppercase tracking-wider transition ${
-                  active ? "text-[#14F195]" : "text-[#8189B3] hover:text-white"
+                className={`flex min-h-[58px] flex-col items-center justify-center gap-1 py-2 text-[11px] font-medium transition ${
+                  active ? "text-white" : "text-white/55 hover:text-white/85"
                 }`}
               >
-                <Icon className="h-5 w-5" />
+                <Icon className={`h-5 w-5 ${active ? "stroke-[2.2]" : "stroke-[1.7]"}`} />
                 {label}
               </button>
             );
@@ -1060,20 +1027,25 @@ export function BriefDashboard() {
         </div>
       </nav>
 
-      {/* Mandatory CoinGecko Attribution Footer */}
-      <footer className="mb-16 mt-12 border-t border-white/10 py-4">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 font-mono-num text-[11px] text-[#B4BAD9]">
-          <span>
-            Seeker Brief Agent — Built for Long Tail: A Solana Hackathon (AI Agents Track)
-          </span>
+      {/* Subtle Footer with CoinGecko Attribution & Show API toggle for judges */}
+      <footer className="mb-20 mt-10 border-t border-white/10 py-4">
+        <div className="mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-2 px-4 text-[11px] text-white/70">
           <a
             href="https://www.coingecko.com/en/api"
             target="_blank"
             rel="noreferrer"
-            className="inline-flex min-h-[44px] items-center text-[#14F195] hover:underline sm:min-h-0"
+            className="inline-flex min-h-[40px] items-center font-medium text-white/90 hover:underline"
           >
             Data by Coingecko API
           </a>
+          <button
+            type="button"
+            onClick={() => setShowApi((v) => !v)}
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[11px] text-white/85 transition hover:bg-white/20"
+          >
+            <Cpu className="h-3.5 w-3.5" />
+            {showApi ? "Hide API" : "Show API"}
+          </button>
         </div>
       </footer>
     </div>

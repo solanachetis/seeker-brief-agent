@@ -47,10 +47,10 @@ import {
 type Panel = "send" | "receive" | "swap" | null;
 
 const btnPrimary =
-  "flex min-h-[44px] items-center justify-center gap-1.5 rounded-full border border-white bg-white px-3 py-2 font-mono-num text-xs font-semibold uppercase tracking-wider text-[#1A1240] transition hover:bg-[#E9E4FF] disabled:cursor-not-allowed disabled:opacity-50";
+  "flex min-h-[44px] items-center justify-center gap-1.5 rounded-full border border-white bg-white px-4 py-2 text-xs font-semibold text-[#1B2240] shadow-sm transition hover:bg-white/90 disabled:cursor-not-allowed disabled:opacity-50";
 const inputCls =
-  "min-h-[44px] w-full rounded-xl border border-white/10 bg-black/20 px-3 py-2 font-mono-num text-sm text-white outline-none placeholder:text-[#8189B3] focus:border-[#14F195]";
-const labelCls = "mb-1 block font-mono-num text-[10px] uppercase tracking-wider text-[#B4BAD9]";
+  "min-h-[44px] w-full rounded-xl border border-white/20 bg-black/20 px-3 py-2 font-mono-num text-sm text-white outline-none placeholder:text-white/55 focus:border-white/60";
+const labelCls = "mb-1 block text-[11px] font-medium text-white/80";
 
 function usdOf(t: WalletToken | undefined): number | null {
   if (!t || t.priceUsd == null) return null;
@@ -110,7 +110,7 @@ function Modal({
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-[28px] border border-white/10 bg-[#1B1F45] p-5 pb-8 sm:rounded-[28px]"
+        className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-[28px] border border-white/20 bg-[#1B2440]/95 p-5 pb-8 backdrop-blur-xl sm:rounded-[28px]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-4 flex items-center justify-between">
@@ -313,7 +313,7 @@ function SendPanel({
               <button
                 type="button"
                 onClick={() => setScanningQr(true)}
-                className="-my-2 inline-flex items-center gap-1 py-2 pl-3 font-mono-num text-[11px] uppercase text-[#14F195]"
+                className="-my-2 inline-flex items-center gap-1 py-2 pl-3 text-xs font-medium text-white underline-offset-2 hover:underline"
               >
                 <QrCode className="h-3.5 w-3.5" />
                 Scan QR
@@ -346,7 +346,7 @@ function SendPanel({
               </label>
               <button
                 type="button"
-                className="-my-2 py-2 pl-3 font-mono-num text-[11px] uppercase text-[#14F195]"
+                className="-my-2 py-2 pl-3 text-xs font-medium text-white/90 hover:text-white"
                 onClick={() => token && setAmount(rawToDecimalString(maxRaw, token.decimals))}
               >
                 Max {formatAmount(maxUi)}
@@ -937,19 +937,19 @@ export function WalletActions({
 
   if (!connected || !publicKey) {
     return (
-      <section className="mb-4 overflow-hidden rounded-[24px] border border-white/10 bg-white/[0.07] p-4">
+      <section className="mb-4 overflow-hidden rounded-[24px] border border-white/15 bg-white/[0.14] p-4 backdrop-blur-md">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="font-mono-num text-[11px] uppercase tracking-wider text-[#B4BAD9]">
-              Your Seeker wallet
+            <p className="text-xs font-medium text-white/80">
+              My Seeker Wallet
             </p>
             <p className="mt-1 text-sm text-white">
-              Connect to send, receive and swap — with AI alerts on everything that moves.
+              Connect to send, receive, or swap tokens safely.
             </p>
           </div>
           <button type="button" className={btnPrimary} onClick={onConnect} disabled={connecting}>
             {connecting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wallet className="h-4 w-4" />}
-            Connect wallet
+            Connect
           </button>
         </div>
       </section>
@@ -964,13 +964,13 @@ export function WalletActions({
   const address = publicKey.toBase58();
 
   return (
-    <section className="mb-4 rounded-[24px] bg-white/[0.08] p-4 backdrop-blur">
+    <section className="mb-4 rounded-[24px] border border-white/15 bg-white/[0.14] p-4 backdrop-blur-md">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-xs text-[#B4BAD9]">
+          <p className="text-xs text-white/75">
             My wallet · {address.slice(0, 4)}…{address.slice(-4)}
           </p>
-          <p className="mt-1 text-[32px] font-bold leading-tight text-white">
+          <p className="mt-1 text-[34px] font-semibold tracking-tight leading-tight text-white">
             {totalUsd != null
               ? fmtUsd(totalUsd)
               : sol
@@ -979,7 +979,7 @@ export function WalletActions({
                   ? "…"
                   : "—"}
           </p>
-          <p className="text-xs text-[#B4BAD9]">
+          <p className="text-xs text-white/75">
             {sol && totalUsd != null ? `${formatAmount(sol.uiAmount)} SOL · ` : ""}
             {tokens ? `${tokens.length} asset${tokens.length > 1 ? "s" : ""}` : ""}
           </p>
@@ -988,7 +988,7 @@ export function WalletActions({
           type="button"
           onClick={() => void refresh()}
           aria-label="Refresh balances"
-          className="-mr-2 -mt-2 flex h-11 w-11 items-center justify-center rounded-full text-[#B4BAD9] hover:text-white"
+          className="-mr-2 -mt-2 flex h-11 w-11 items-center justify-center rounded-full text-white/75 hover:text-white"
           disabled={loading}
         >
           <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
@@ -1008,9 +1008,9 @@ export function WalletActions({
             type="button"
             disabled={needsTokens && !tokens}
             onClick={() => setPanel(key)}
-            className="flex min-w-[72px] flex-col items-center gap-1.5 text-xs text-white disabled:opacity-50"
+            className="flex min-w-[72px] flex-col items-center gap-1.5 text-xs font-medium text-white disabled:opacity-50"
           >
-            <span className="flex h-[58px] w-[58px] items-center justify-center rounded-full bg-white text-[#1A1240] shadow-md transition active:scale-95">
+            <span className="flex h-[58px] w-[58px] items-center justify-center rounded-full bg-white text-[#1B2240] shadow-md transition active:scale-95">
               <Icon className="h-6 w-6" />
             </span>
             {label}

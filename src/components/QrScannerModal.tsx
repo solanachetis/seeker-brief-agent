@@ -143,12 +143,12 @@ export function QrScannerModal({
         role="dialog"
         aria-modal="true"
         aria-label="Scan Solana QR Code"
-        className="w-full max-w-sm overflow-hidden rounded-[28px] border border-white/15 bg-[#1B1F45] p-4"
+        className="w-full max-w-sm overflow-hidden rounded-[28px] border border-white/20 bg-[#1B2440]/95 p-4 backdrop-blur-xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-3 flex items-center justify-between">
           <h3 className="flex items-center gap-2 font-mono-num text-xs font-semibold uppercase tracking-wider text-white">
-            <Camera className="h-4 w-4 text-[#14F195]" />
+            <Camera className="h-4 w-4 text-white" />
             Scan Solana QR
           </h3>
           <button
@@ -170,12 +170,12 @@ export function QrScannerModal({
           />
           {status === "scanning" && (
             <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-              <div className="h-48 w-48 rounded-2xl border-2 border-[#14F195] shadow-[0_0_0_9999px_rgba(0,0,0,0.45)]" />
+              <div className="h-48 w-48 rounded-2xl border-2 border-white shadow-[0_0_0_9999px_rgba(0,0,0,0.45)]" />
             </div>
           )}
           {status === "starting" && (
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/70 text-xs text-white">
-              <Loader2 className="h-5 w-5 animate-spin text-[#14F195]" />
+              <Loader2 className="h-5 w-5 animate-spin text-white" />
               Starting Seeker camera…
             </div>
           )}
