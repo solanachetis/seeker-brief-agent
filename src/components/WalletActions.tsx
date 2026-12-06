@@ -22,7 +22,8 @@ import {
 } from "lucide-react";
 import type { WalletHolding } from "@/lib/coingecko";
 import type { TokenAuditResult } from "@/lib/tokenAudit";
-import { QrScannerModal } from "./QrScannerModal";
+import { BASE58_ADDRESS_RE, QrScannerModal, type ScannedQr } from "./QrScannerModal";
+import { TokenAuditDrawer } from "./TokenAuditDrawer";
 import { haptic } from "@/lib/haptics";
 import {
   POPULAR_TOKENS,
@@ -37,6 +38,7 @@ import {
   fetchWalletTokens,
   formatAmount,
   fromRawAmount,
+  isTokenMint,
   maxSpendableRaw,
   normalizeSignature,
   rawToDecimalString,
@@ -486,18 +488,31 @@ const CORE_VERIFIED_MINTS = new Set([
 
 function SwapPanel({
   tokens,
+  initialOutputMint,
   onClose,
   onDone,
 }: {
   tokens: WalletToken[];
+  /** Pre-selected output token (e.g. a mint scanned from a QR code). */
+  initialOutputMint?: string;
   onClose: () => void;
   onDone: () => void;
 }) {
   const { connection } = useConnection();
   const { publicKey, signTransaction } = useWallet();
-  const [fromMint, setFromMint] = useState(tokens[0]?.mint ?? SOL_MINT);
-  const [toMint, setToMint] = useState(POPULAR_TOKENS[1].mint);
-  const [customTo, setCustomTo] = useState("");
+  const initialIsPopular =
+    initialOutputMint != null && POPULAR_TOKENS.some((p) => p.mint === initialOutputMint);
+  const [fromMint, setFromMint] = useState(() => {
+    const first = tokens[0]?.mint ?? SOL_MINT;
+    // Never start with the scanned token on both sides.
+    return first === initialOutputMint ? (tokens[1]?.mint ?? first) : first;
+  });
+  const [toMint, setToMint] = useState(
+    initialOutputMint ? (initialIsPopular ? initialOutputMint : "custom") : POPULAR_TOKENS[1].mint
+  );
+  const [customTo, setCustomTo] = useState(
+    initialOutputMint && !initialIsPopular ? initialOutputMint : ""
+  );
   const [amount, setAmount] = useState("");
   const [quote, setQuote] = useState<SwapQuote | null>(null);
   const [outDecimals, setOutDecimals] = useState<number | null>(null);
@@ -940,11 +955,13 @@ export function WalletActions({
   onConnect,
   connecting,
   onActivity,
+  showApi = false,
 }: {
   holdings: WalletHolding[] | null;
   onConnect: () => void;
   connecting: boolean;
   onActivity: () => void;
+  showApi?: boolean;
 }) {
   const { connection } = useConnection();
   const { publicKey, connected } = useWallet();
@@ -956,6 +973,72 @@ export function WalletActions({
     recipient: string;
     amount?: string;
   } | null>(null);
+  const [prefillSwapMint, setPrefillSwapMint] = useState<string | null>(null);
+  // Token mint opened from a QR scan, with its live CoinGecko audit.
+  const [scannedMint, setScannedMint] = useState<string | null>(null);
+  const [scanAudit, setScanAudit] = useState<TokenAuditResult | null>(null);
+  const [scanAuditLoading, setScanAuditLoading] = useState(false);
+  const [scanAuditError, setScanAuditError] = useState<string | null>(null);
+  // Bumped when the scanner closes, so a late answer cannot reopen a sheet.
+  const scanSession = useRef(0);
+
+  const openScannedToken = useCallback(async (mint: string) => {
+    const session = scanSession.current;
+    setPanel(null);
+    setScannedMint(mint);
+    setScanAudit(null);
+    setScanAuditError(null);
+    setScanAuditLoading(true);
+    try {
+      const res = await fetch("/api/token-audit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mint }),
+      });
+      const json = (await res.json()) as TokenAuditResult & { error?: string };
+      if (!res.ok) throw new Error(json.error || `HTTP ${res.status}`);
+      if (session === scanSession.current) setScanAudit(json);
+    } catch (err) {
+      if (session === scanSession.current) {
+        setScanAuditError(err instanceof Error ? err.message : String(err));
+      }
+    } finally {
+      if (session === scanSession.current) setScanAuditLoading(false);
+    }
+  }, []);
+
+  // A bare base58 address can be a wallet or a token mint: ask the chain which one.
+  // Solana Pay links, amounts and .skr names always mean "send to someone".
+  const handleScanned = useCallback(
+    async (scanned: ScannedQr) => {
+      const session = scanSession.current;
+      if (!scanned.fromUri && !scanned.amount && BASE58_ADDRESS_RE.test(scanned.recipient)) {
+        let mint = false;
+        try {
+          mint = await Promise.race([
+            isTokenMint(connection, scanned.recipient),
+            new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 6_000)),
+          ]);
+        } catch {
+          mint = false; // RPC hiccup: fall back to the Send sheet, as before.
+        }
+        if (session !== scanSession.current) return;
+        if (mint) {
+          void openScannedToken(scanned.recipient);
+          return;
+        }
+      }
+      if (session !== scanSession.current) return;
+      setPrefillSend({ recipient: scanned.recipient, amount: scanned.amount });
+      setPanel("send");
+    },
+    [connection, openScannedToken]
+  );
+
+  const closeScanner = useCallback(() => {
+    scanSession.current += 1;
+    setPanel(null);
+  }, []);
 
   const known = useMemo(() => {
     const m = new Map<string, KnownTokenMeta>();
@@ -1018,6 +1101,25 @@ export function WalletActions({
       : null;
   const address = publicKey.toBase58();
 
+  // The audit drawer is built around a wallet holding: describe the scanned token
+  // with what we know (your balance if you hold it, otherwise zero).
+  const scannedHeld = scannedMint ? tokens?.find((t) => t.mint === scannedMint) : undefined;
+  const scannedHolding: WalletHolding | null = scannedMint
+    ? {
+        address: scannedMint,
+        tokenType: "token",
+        name: scanAudit?.name ?? scannedHeld?.name ?? "Scanned token",
+        symbol: scanAudit?.symbol ?? scannedHeld?.symbol ?? `${scannedMint.slice(0, 4)}…`,
+        coingeckoCoinId: scanAudit?.coingeckoCoinId ?? null,
+        balance: scannedHeld?.uiAmount ?? 0,
+        priceUsd: scannedHeld?.priceUsd ?? 0,
+        valueUsd: usdOf(scannedHeld) ?? 0,
+        change24hPct: null,
+        liquidityUsd: null,
+        tier: "long-tail",
+      }
+    : null;
+
   return (
     <section className="mb-4 rounded-[24px] border border-white/20 bg-slate-950/35 p-4 backdrop-blur-md">
       <div className="flex items-start justify-between gap-3">
@@ -1065,6 +1167,7 @@ export function WalletActions({
             disabled={needsTokens && !tokens}
             onClick={() => {
               setPrefillSend(null);
+              setPrefillSwapMint(null);
               setPanel(key);
             }}
             className="flex flex-col items-center gap-1.5 text-xs font-medium text-white disabled:opacity-50"
@@ -1080,14 +1183,28 @@ export function WalletActions({
 
       {panel === "receive" && <ReceivePanel address={address} onClose={() => setPanel(null)} />}
       {panel === "scan" && tokens && (
-        <QrScannerModal
-          onDetected={(scanned) => {
-            setPrefillSend(scanned);
-            setPanel("send");
-          }}
-          onClose={() => setPanel(null)}
-        />
+        <QrScannerModal onDetected={handleScanned} onClose={closeScanner} />
       )}
+      <TokenAuditDrawer
+        holding={scannedHolding}
+        audit={scanAudit}
+        loading={scanAuditLoading}
+        error={scanAuditError}
+        showApi={showApi}
+        onClose={() => {
+          scanSession.current += 1;
+          setScannedMint(null);
+        }}
+        onSwap={
+          scannedMint
+            ? () => {
+                setPrefillSwapMint(scannedMint);
+                setScannedMint(null);
+                setPanel("swap");
+              }
+            : undefined
+        }
+      />
       {panel === "send" && tokens && (
         <SendPanel
           tokens={tokens}
@@ -1101,7 +1218,15 @@ export function WalletActions({
         />
       )}
       {panel === "swap" && tokens && (
-        <SwapPanel tokens={tokens} onClose={() => setPanel(null)} onDone={handleDone} />
+        <SwapPanel
+          tokens={tokens}
+          initialOutputMint={prefillSwapMint ?? undefined}
+          onClose={() => {
+            setPrefillSwapMint(null);
+            setPanel(null);
+          }}
+          onDone={handleDone}
+        />
       )}
     </section>
   );

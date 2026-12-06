@@ -15,10 +15,16 @@ type BarcodeDetectorCtor = new (opts?: { formats?: string[] }) => BarcodeDetecto
  * Extracts a Solana recipient (base58 address or .skr domain) and optional
  * Solana Pay amount from a scanned QR payload.
  */
-export function parseSolanaQrPayload(raw: string): {
+export type ScannedQr = {
   recipient: string;
   amount?: string;
-} | null {
+  /** True for a `solana:` Solana Pay link, false for a bare address or .skr name. */
+  fromUri: boolean;
+};
+
+export const BASE58_ADDRESS_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+
+export function parseSolanaQrPayload(raw: string): ScannedQr | null {
   const trimmed = raw.trim();
   if (!trimmed) return null;
 
@@ -33,12 +39,12 @@ export function parseSolanaQrPayload(raw: string): {
       const a = params.get("amount")?.trim();
       if (a && /^\d+(\.\d+)?$/.test(a)) amount = a;
     }
-    return { recipient, amount };
+    return { recipient, amount, fromUri: true };
   }
 
   // Raw base58 Solana address or .skr domain
-  if (/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(trimmed) || /^[a-z0-9-]{1,64}\.skr$/i.test(trimmed)) {
-    return { recipient: trimmed };
+  if (BASE58_ADDRESS_RE.test(trimmed) || /^[a-z0-9-]{1,64}\.skr$/i.test(trimmed)) {
+    return { recipient: trimmed, fromUri: false };
   }
   return null;
 }
@@ -47,11 +53,12 @@ export function QrScannerModal({
   onDetected,
   onClose,
 }: {
-  onDetected: (result: { recipient: string; amount?: string }) => void;
+  /** May return a promise: the sheet shows "Checking address…" until the parent moves on. */
+  onDetected: (result: ScannedQr) => void | Promise<void>;
   onClose: () => void;
 }) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
-  const [status, setStatus] = useState<"starting" | "scanning" | "error">("starting");
+  const [status, setStatus] = useState<"starting" | "scanning" | "checking" | "error">("starting");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   useEffect(() => {
@@ -108,7 +115,8 @@ export function QrScannerModal({
                     cancelled = true;
                     stream?.getTracks().forEach((t) => t.stop());
                     haptic("scan");
-                    onDetected(parsed);
+                    setStatus("checking");
+                    void onDetected(parsed);
                     return;
                   }
                 }
@@ -186,6 +194,12 @@ export function QrScannerModal({
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/70 text-xs text-white">
               <Loader2 className="h-6 w-6 animate-spin text-white" />
               Starting Seeker camera…
+            </div>
+          )}
+          {status === "checking" && (
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/70 text-xs text-white">
+              <Loader2 className="h-6 w-6 animate-spin text-white" />
+              Checking address…
             </div>
           )}
           {status === "error" && (

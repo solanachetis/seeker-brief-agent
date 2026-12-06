@@ -322,6 +322,23 @@ export async function checkSendRecipient(
   return { error: null, warning };
 }
 
+/**
+ * True when the address is an SPL Token / Token-2022 mint, and false for a wallet,
+ * a token account or an unknown address. A token account (165 bytes) is also owned
+ * by the token program, so the owner check alone is not enough:
+ * - a mint without extensions is exactly 82 bytes;
+ * - a Token-2022 mint with extensions stores its account type at byte 165 (1 = Mint, 2 = Account).
+ */
+export async function isTokenMint(connection: Connection, address: string): Promise<boolean> {
+  const info = await connection.getAccountInfo(new PublicKey(address), "confirmed");
+  if (!info) return false;
+  const isLegacy = info.owner.equals(TOKEN_PROGRAM_ID);
+  const isToken2022 = info.owner.equals(TOKEN_2022_PROGRAM_ID);
+  if (!isLegacy && !isToken2022) return false;
+  if (info.data.length === 82) return true;
+  return isToken2022 && info.data.length > 165 && info.data[165] === 1;
+}
+
 /** Reads a mint's decimals (for showing Swap output amounts). */
 export async function fetchMintDecimals(
   connection: Connection,

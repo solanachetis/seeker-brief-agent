@@ -1,8 +1,10 @@
 "use client";
 
 import React from "react";
+import { createPortal } from "react-dom";
 import {
   AlertTriangle,
+  ArrowLeftRight,
   ExternalLink,
   Loader2,
   ShieldCheck,
@@ -20,6 +22,8 @@ interface TokenAuditDrawerProps {
   error: string | null;
   showApi: boolean;
   onClose: () => void;
+  /** When set (token opened from a QR scan), shows a "Swap this token" button. */
+  onSwap?: () => void;
 }
 
 function fmtUsd(v: number | null | undefined): string {
@@ -75,10 +79,13 @@ export function TokenAuditDrawer({
   error,
   showApi,
   onClose,
+  onSwap,
 }: TokenAuditDrawerProps) {
-  if (!holding) return null;
+  if (!holding || typeof document === "undefined") return null;
 
-  return (
+  // Portal to <body>: a backdrop-filter ancestor (the glass wallet card) would
+  // otherwise trap this fixed drawer inside the card.
+  return createPortal(
     <div className="fixed inset-0 z-50 flex justify-end bg-black/70">
       <div className="flex h-full w-full max-w-lg flex-col border-l border-white/10 bg-[#1B1F45] text-white">
         {/* Header */}
@@ -373,11 +380,25 @@ export function TokenAuditDrawer({
           )}
         </div>
 
+        {onSwap && (
+          <div className="border-t border-white/10 px-4 pb-1 pt-3">
+            <button
+              type="button"
+              onClick={onSwap}
+              className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-white px-5 py-3 text-sm font-semibold text-[#131C38] shadow-md transition active:scale-[0.98] hover:bg-white/95"
+            >
+              <ArrowLeftRight className="h-4 w-4" />
+              Swap this token
+            </button>
+          </div>
+        )}
+
         {/* Footer */}
         <div className="border-t border-white/10 bg-black/20 px-4 py-2 text-right font-mono-num text-[10px] text-[#B4BAD9]">
           Data by Coingecko API
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

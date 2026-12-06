@@ -305,6 +305,7 @@ export function BriefDashboard() {
           onActivity={() => {
             if (publicKey) void runBrief(publicKey.toBase58());
           }}
+          showApi={showApi}
         />
         </div>
 
