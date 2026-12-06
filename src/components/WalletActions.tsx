@@ -25,6 +25,7 @@ import type { TokenAuditResult } from "@/lib/tokenAudit";
 import { BASE58_ADDRESS_RE, QrScannerModal, type ScannedQr } from "./QrScannerModal";
 import { TokenAuditDrawer } from "./TokenAuditDrawer";
 import { haptic } from "@/lib/haptics";
+import { computeSwapGuard } from "@/lib/swapGuard";
 import {
   POPULAR_TOKENS,
   SOL_FEE_RESERVE,
@@ -701,28 +702,17 @@ function SwapPanel({
     quote?.outAmount && outDecimals != null ? fromRawAmount(quote.outAmount, outDecimals) : null;
   const impact = quote?.priceImpactPct != null ? Number(quote.priceImpactPct) : null;
 
-  const isCoreOutput = CORE_VERIFIED_MINTS.has(outputMint);
-  // The audit route answers 200 even when CoinGecko returned nothing (empty holders,
-  // null GT Score), so an empty audit must count as "unverified", never as "clear".
-  const holdersKnown = (guardAudit?.holders.length ?? 0) > 0;
-  const auditHasData = guardAudit != null && (guardAudit.gtScore != null || holdersKnown);
-  const guardLevel: "core" | "loading" | "safe" | "warn" | "high" | "unverified" = isCoreOutput
-    ? "core"
-    : guardLoading
-      ? "loading"
-      : (holdersKnown && guardAudit?.concentrationVerdict === "high-whale-risk") ||
-          (guardAudit?.gtScore != null && guardAudit.gtScore < 35) ||
-          (impact != null && Math.abs(impact) > 5)
-        ? "high"
-        : !auditHasData
-          ? "unverified"
-          : !holdersKnown ||
-              guardAudit?.concentrationVerdict === "moderate" ||
-              (guardAudit?.gtScore != null && guardAudit.gtScore < 60) ||
-              (impact != null && Math.abs(impact) > 2)
-            ? "warn"
-            : "safe";
-  const requiresAck = guardLevel === "high" || guardLevel === "unverified";
+  const {
+    level: guardLevel,
+    requiresAck,
+    holdersKnown,
+    auditHasData,
+  } = computeSwapGuard({
+    isCore: CORE_VERIFIED_MINTS.has(outputMint),
+    loading: guardLoading,
+    audit: guardAudit,
+    priceImpactPct: impact,
+  });
 
   // Buzz once each time Swap Guard turns to a risk level (not on every re-render).
   const lastGuardLevel = useRef(guardLevel);

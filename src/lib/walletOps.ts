@@ -329,14 +329,17 @@ export async function checkSendRecipient(
  * - a mint without extensions is exactly 82 bytes;
  * - a Token-2022 mint with extensions stores its account type at byte 165 (1 = Mint, 2 = Account).
  */
+export function isMintAccountData(owner: PublicKey, data: Uint8Array): boolean {
+  const isLegacy = owner.equals(TOKEN_PROGRAM_ID);
+  const isToken2022 = owner.equals(TOKEN_2022_PROGRAM_ID);
+  if (!isLegacy && !isToken2022) return false;
+  if (data.length === 82) return true;
+  return isToken2022 && data.length > 165 && data[165] === 1;
+}
+
 export async function isTokenMint(connection: Connection, address: string): Promise<boolean> {
   const info = await connection.getAccountInfo(new PublicKey(address), "confirmed");
-  if (!info) return false;
-  const isLegacy = info.owner.equals(TOKEN_PROGRAM_ID);
-  const isToken2022 = info.owner.equals(TOKEN_2022_PROGRAM_ID);
-  if (!isLegacy && !isToken2022) return false;
-  if (info.data.length === 82) return true;
-  return isToken2022 && info.data.length > 165 && info.data[165] === 1;
+  return info ? isMintAccountData(info.owner, info.data) : false;
 }
 
 /** Reads a mint's decimals (for showing Swap output amounts). */
