@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Camera, Loader2, X } from "lucide-react";
 
 type DetectedBarcode = { rawValue?: string };
@@ -134,34 +135,40 @@ export function QrScannerModal({
     };
   }, [onDetected]);
 
-  return (
+  const sheet = (
     <div
-      className="fixed inset-0 z-[70] flex items-center justify-center bg-black/80 p-4"
+      className="fixed inset-0 z-[110] flex items-end justify-center bg-black/75 backdrop-blur-sm sm:items-center sm:p-4"
       onClick={onClose}
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-label="Scan Solana QR Code"
-        className="w-full max-w-sm overflow-hidden rounded-[28px] border border-white/20 bg-[#1B2440]/95 p-4 backdrop-blur-xl"
+        className="w-full max-w-md overflow-hidden rounded-t-[32px] border border-white/20 bg-gradient-to-b from-[#1A2852] to-[#111938] px-5 pb-8 pt-3 text-white shadow-2xl sm:rounded-[32px]"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="mb-3 flex items-center justify-between">
-          <h3 className="flex items-center gap-2 font-mono-num text-xs font-semibold uppercase tracking-wider text-white">
-            <Camera className="h-4 w-4 text-white" />
-            Scan Solana QR
-          </h3>
+        <div className="mx-auto mb-3 h-1.5 w-11 rounded-full bg-white/25 sm:hidden" />
+        <div className="mb-4 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-white/15 text-[#FFE27A]">
+              <Camera className="h-4 w-4" />
+            </div>
+            <div>
+              <h3 className="text-lg font-semibold tracking-tight text-white">Scan QR code</h3>
+              <p className="text-xs text-white/70">Solana address or Solana Pay</p>
+            </div>
+          </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close scanner"
-            className="flex h-11 w-11 items-center justify-center text-[#B4BAD9] hover:text-white"
+            className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white/85 transition hover:bg-white/20 hover:text-white"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        <div className="relative aspect-square w-full overflow-hidden rounded-2xl bg-black">
+        <div className="relative aspect-square w-full overflow-hidden rounded-[24px] bg-black shadow-inner">
           <video
             ref={videoRef}
             playsInline
@@ -170,26 +177,29 @@ export function QrScannerModal({
           />
           {status === "scanning" && (
             <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-              <div className="h-48 w-48 rounded-2xl border-2 border-white shadow-[0_0_0_9999px_rgba(0,0,0,0.45)]" />
+              <div className="h-52 w-52 rounded-3xl border-2 border-white shadow-[0_0_0_9999px_rgba(0,0,0,0.45)]" />
             </div>
           )}
           {status === "starting" && (
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/70 text-xs text-white">
-              <Loader2 className="h-5 w-5 animate-spin text-white" />
+              <Loader2 className="h-6 w-6 animate-spin text-white" />
               Starting Seeker camera…
             </div>
           )}
           {status === "error" && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/85 p-5 text-center text-xs text-[#FCA5A5]">
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/85 p-6 text-center text-xs leading-relaxed text-[#FCA5A5]">
               <p>{errorMsg}</p>
             </div>
           )}
         </div>
 
-        <p className="mt-3 text-center text-[11px] text-[#B4BAD9]">
-          Point at a Solana wallet QR code or Solana Pay request.
+        <p className="mt-4 text-center text-xs text-white/75">
+          Point your Seeker camera at any Solana QR code.
         </p>
       </div>
     </div>
   );
+
+  if (typeof document === "undefined") return null;
+  return createPortal(sheet, document.body);
 }

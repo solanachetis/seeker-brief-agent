@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import QRCode from "qrcode";
 import { PublicKey, VersionedTransaction } from "@solana/web3.js";
 import { useConnection, useWallet } from "@solana/wallet-adapter-react";
@@ -47,10 +48,10 @@ import {
 type Panel = "send" | "receive" | "swap" | "scan" | null;
 
 const btnPrimary =
-  "flex min-h-[44px] items-center justify-center gap-1.5 rounded-full border border-white bg-white px-4 py-2 text-xs font-semibold text-[#1B2240] shadow-sm transition hover:bg-white/90 disabled:cursor-not-allowed disabled:opacity-50";
+  "flex min-h-[48px] items-center justify-center gap-2 rounded-2xl bg-white px-5 py-3 text-sm font-semibold text-[#131C38] shadow-md transition active:scale-[0.98] hover:bg-white/95 disabled:cursor-not-allowed disabled:opacity-45";
 const inputCls =
-  "min-h-[44px] w-full rounded-xl border border-white/20 bg-black/20 px-3 py-2 font-mono-num text-sm text-white outline-none placeholder:text-white/55 focus:border-white/60";
-const labelCls = "mb-1 block text-[11px] font-medium text-white/80";
+  "min-h-[48px] w-full rounded-2xl border border-white/15 bg-white/[0.08] px-4 py-3 text-sm text-white outline-none placeholder:text-white/50 focus:border-white/50 focus:bg-white/[0.12] transition";
+const labelCls = "mb-1.5 block text-xs font-medium text-white/80";
 
 function usdOf(t: WalletToken | undefined): number | null {
   if (!t || t.priceUsd == null) return null;
@@ -89,37 +90,50 @@ function TxResult({ signature, status }: { signature: string; status: string }) 
 
 function Modal({
   title,
+  subtitle,
   onClose,
   children,
 }: {
   title: string;
+  subtitle?: string;
   onClose: () => void;
   children: React.ReactNode;
 }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKey);
+    };
   }, [onClose]);
-  return (
+
+  const sheet = (
     <div
-      className="fixed inset-0 z-[60] flex items-end justify-center bg-black/70 sm:items-center"
+      className="fixed inset-0 z-[100] flex items-end justify-center bg-black/65 backdrop-blur-sm sm:items-center sm:p-4"
       onClick={onClose}
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-[28px] border border-white/20 bg-[#1B2440]/95 p-5 pb-8 backdrop-blur-xl sm:rounded-[28px]"
+        className="max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-[32px] border border-white/20 bg-gradient-to-b from-[#1A2852] to-[#111938] px-5 pb-8 pt-3 text-white shadow-2xl sm:rounded-[32px]"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="font-mono-num text-sm font-semibold uppercase tracking-wider">{title}</h2>
+        {/* Native-style grab handle */}
+        <div className="mx-auto mb-3 h-1.5 w-11 rounded-full bg-white/25 sm:hidden" />
+        <div className="mb-5 flex items-start justify-between gap-3">
+          <div>
+            <h2 className="text-xl font-semibold tracking-tight text-white">{title}</h2>
+            {subtitle && <p className="mt-0.5 text-xs text-white/70">{subtitle}</p>}
+          </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="-mr-2 flex h-11 w-11 items-center justify-center text-[#B4BAD9] hover:text-white"
+            className="-mr-1 flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white/85 transition hover:bg-white/20 hover:text-white"
           >
             <X className="h-5 w-5" />
           </button>
@@ -128,6 +142,9 @@ function Modal({
       </div>
     </div>
   );
+
+  if (typeof document === "undefined") return null;
+  return createPortal(sheet, document.body);
 }
 
 function TokenSelect({
@@ -144,7 +161,7 @@ function TokenSelect({
   return (
     <select id={id} className={inputCls} value={value} onChange={(e) => onChange(e.target.value)}>
       {tokens.map((t) => (
-        <option key={t.mint} value={t.mint}>
+        <option key={t.mint} value={t.mint} className="bg-[#162044] text-white">
           {t.symbol} — {formatAmount(t.uiAmount)}
           {t.priceUsd != null ? ` (${fmtUsd(usdOf(t))})` : ""}
         </option>
@@ -169,20 +186,24 @@ function ReceivePanel({ address, onClose }: { address: string; onClose: () => vo
   }, [address]);
 
   return (
-    <Modal title="Receive" onClose={onClose}>
-      <div className="flex flex-col items-center gap-3">
-        {qr ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={qr} alt="Wallet address QR code" width={240} height={240} />
-        ) : (
-          <div className="flex h-[240px] w-[240px] items-center justify-center">
-            <Loader2 className="h-5 w-5 animate-spin text-[#14F195]" />
-          </div>
-        )}
-        <p className="break-all text-center font-mono-num text-xs text-white">{address}</p>
+    <Modal title="Receive" subtitle="Share your Solana address or QR code" onClose={onClose}>
+      <div className="flex flex-col items-center gap-4">
+        <div className="rounded-[24px] bg-white p-4 shadow-lg">
+          {qr ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={qr} alt="Wallet address QR code" width={216} height={216} className="rounded-xl" />
+          ) : (
+            <div className="flex h-[216px] w-[216px] items-center justify-center">
+              <Loader2 className="h-6 w-6 animate-spin text-[#1B5EA8]" />
+            </div>
+          )}
+        </div>
+        <div className="w-full rounded-2xl border border-white/15 bg-white/[0.07] px-4 py-3 text-center">
+          <p className="break-all font-mono-num text-xs leading-relaxed text-white/95">{address}</p>
+        </div>
         <button
           type="button"
-          className={btnPrimary}
+          className={`${btnPrimary} w-full`}
           onClick={() => {
             void navigator.clipboard.writeText(address).then(() => {
               setCopied(true);
@@ -191,9 +212,9 @@ function ReceivePanel({ address, onClose }: { address: string; onClose: () => vo
           }}
         >
           {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-          {copied ? "Copied" : "Copy address"}
+          {copied ? "Address copied" : "Copy address"}
         </button>
-        <p className="text-center text-[11px] text-[#8189B3]">
+        <p className="text-center text-xs text-white/70">
           Only send Solana (SOL or SPL tokens) to this address.
         </p>
       </div>
@@ -300,7 +321,7 @@ function SendPanel({
   }
 
   return (
-    <Modal title="Send" onClose={onClose}>
+    <Modal title="Send" subtitle="Transfer SOL or tokens to any address or .skr" onClose={onClose}>
       {step === "form" && (
         <div className="space-y-3">
           <div>
@@ -675,7 +696,7 @@ function SwapPanel({
   const requiresAck = guardLevel === "high";
 
   return (
-    <Modal title="Swap" onClose={onClose}>
+    <Modal title="Swap" subtitle="Best route via Jupiter · protected by CoinGecko" onClose={onClose}>
       <div className="space-y-3">
         <div>
           <div className="flex items-center justify-between">
@@ -725,11 +746,11 @@ function SwapPanel({
             }}
           >
             {POPULAR_TOKENS.filter((p) => p.mint !== fromMint).map((p) => (
-              <option key={p.mint} value={p.mint}>
+              <option key={p.mint} value={p.mint} className="bg-[#162044] text-white">
                 {p.symbol} — {p.name}
               </option>
             ))}
-            <option value="custom">Other token (paste address)…</option>
+            <option value="custom" className="bg-[#162044] text-white">Other token (paste address)…</option>
           </select>
           {toMint === "custom" && (
             <input
@@ -743,12 +764,12 @@ function SwapPanel({
           )}
         </div>
 
-        <div className="rounded-xl border border-white/10 bg-black/20 p-3 font-mono-num text-xs">
+        <div className="rounded-2xl border border-white/15 bg-white/[0.07] p-4 text-xs">
           <div className="flex justify-between">
-            <span className="text-[#B4BAD9]">You receive (est.)</span>
-            <span>
+            <span className="text-white/75">You receive (est.)</span>
+            <span className="font-semibold text-white">
               {quoting ? (
-                <Loader2 className="inline h-3.5 w-3.5 animate-spin text-[#14F195]" />
+                <Loader2 className="inline h-3.5 w-3.5 animate-spin text-white" />
               ) : outUi != null ? (
                 `${formatAmount(outUi)} ${outputSymbol}`
               ) : (
@@ -757,15 +778,15 @@ function SwapPanel({
             </span>
           </div>
           {quote?.outUsdValue != null && (
-            <div className="mt-1 flex justify-between text-[#B4BAD9]">
+            <div className="mt-1.5 flex justify-between text-white/75">
               <span>Value</span>
               <span>{fmtUsd(Number(quote.outUsdValue))}</span>
             </div>
           )}
           {impact != null && Number.isFinite(impact) && (
             <div
-              className={`mt-1 flex justify-between ${
-                Math.abs(impact) > 1 ? "text-[#F59E0B]" : "text-[#B4BAD9]"
+              className={`mt-1.5 flex justify-between ${
+                Math.abs(impact) > 1 ? "text-[#FFE27A]" : "text-white/75"
               }`}
             >
               <span>Price impact</span>
@@ -773,7 +794,7 @@ function SwapPanel({
             </div>
           )}
           {quote?.router && (
-            <div className="mt-1 flex justify-between text-[#8189B3]">
+            <div className="mt-1.5 flex justify-between text-white/65">
               <span>Route</span>
               <span>Jupiter · {quote.router}</span>
             </div>
@@ -878,8 +899,8 @@ function SwapPanel({
             Swap in wallet
           </button>
         )}
-        <p className="text-[11px] text-[#8189B3]">
-          Best route by Jupiter. Your Seeker wallet signs; this app never holds your keys.
+        <p className="text-center text-xs text-white/65">
+          Your Seeker wallet signs every swap — this app never holds your keys.
         </p>
       </div>
     </Modal>
