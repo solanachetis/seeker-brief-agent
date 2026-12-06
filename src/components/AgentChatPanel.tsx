@@ -19,10 +19,10 @@ interface AgentChatPanelProps {
 }
 
 const QUICK_PROMPTS = [
-  "Deep-dive my biggest long-tail holding",
-  "Which token in my wallet is riskiest?",
-  "What Solana DEX pools are trending right now?",
-  "Summarize my news catalysts",
+  "Are my tokens safe today?",
+  "Which token is the riskiest?",
+  "Why is Solana moving today?",
+  "What's trending on Solana right now?",
 ];
 
 export function AgentChatPanel({ snapshot, showApi }: AgentChatPanelProps) {
@@ -81,13 +81,13 @@ export function AgentChatPanel({ snapshot, showApi }: AgentChatPanelProps) {
 
   return (
     <section className="overflow-hidden rounded-[24px] border border-white/10 bg-slate-950/35 backdrop-blur-md">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-4 py-2.5">
-        <div className="flex items-center gap-2 font-mono-num text-[11px] uppercase tracking-wider text-[#FFE27A]">
-          <MessageSquare className="h-3.5 w-3.5" />
-          Ask Seeker Agent (Live Tool Calling)
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/15 px-4 py-3">
+        <div className="flex items-center gap-2 text-xs font-semibold text-white">
+          <MessageSquare className="h-4 w-4 text-[#FFE27A]" />
+          Seeker Assistant
         </div>
-        <span className="font-mono-num text-[10px] text-white/85">
-          Mention any token symbol to trigger live whale &amp; trader audit
+        <span className="text-[11px] text-white/80">
+          Ask anything about your wallet or a Solana token
         </span>
       </div>
 
@@ -115,26 +115,26 @@ export function AgentChatPanel({ snapshot, showApi }: AgentChatPanelProps) {
                 key={idx}
                 className={
                   m.role === "user"
-                    ? "border border-white/10 bg-white/10 p-3"
-                    : "border border-white/10 border-l-2 border-l-[#14F195] bg-slate-950/35 p-3"
+                    ? "rounded-2xl border border-white/15 bg-white/15 p-3.5"
+                    : "rounded-2xl border border-white/15 border-l-2 border-l-[#FFE27A] bg-slate-950/45 p-3.5"
                 }
               >
-                <div className="mb-1 flex flex-wrap items-center justify-between gap-2 font-mono-num text-[10px] uppercase tracking-wider">
+                <div className="mb-1 flex flex-wrap items-center justify-between gap-2 text-[11px] font-medium">
                   <span
                     className={
                       m.role === "user" ? "text-white/85" : "text-[#FFE27A]"
                     }
                   >
-                    {m.role === "user" ? "YOU" : `AGENT // ${m.engine || "live"}`}
+                    {m.role === "user" ? "You" : "Assistant"}
                   </span>
                   {m.auditedToken && (
-                    <span className="inline-flex items-center gap-1 rounded-full border border-[#FFE27A]/40 bg-[#14F195]/10 px-1.5 py-0.5 text-[#FFE27A]">
+                    <span className="inline-flex items-center gap-1 rounded-full border border-[#FFE27A]/40 bg-[#FFE27A]/15 px-2 py-0.5 text-[10px] text-[#FFE27A]">
                       <Cpu className="h-3 w-3" />
-                      TOOL CALLED: AUDIT {m.auditedToken.symbol}
+                      Checked {m.auditedToken.symbol}
                     </span>
                   )}
                 </div>
-                <p className="whitespace-pre-line text-xs leading-relaxed text-white/95">
+                <p className="whitespace-pre-line text-sm leading-relaxed text-white">
                   {m.text}
                 </p>
                 {showApi && m.citations && m.citations.length > 0 && (
@@ -166,13 +166,13 @@ export function AgentChatPanel({ snapshot, showApi }: AgentChatPanelProps) {
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Ask about a token, whales or trending pools…"
-            className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-white/10 bg-slate-950/35 px-3 py-2 font-mono-num text-sm text-white placeholder-[#8189B3] focus:border-[#FFE27A] focus:outline-none"
+            placeholder="Ask anything about your wallet or a token…"
+            className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-white/20 bg-slate-950/40 px-3 py-2 text-sm text-white placeholder-white/60 focus:border-white/60 focus:outline-none"
           />
           <button
             type="submit"
             disabled={loading || !input.trim()}
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-white bg-white px-4 py-2 font-mono-num text-xs font-semibold uppercase tracking-wider text-[#1A1240] transition hover:bg-[#E9E4FF] disabled:opacity-50"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-semibold text-[#1B2240] shadow-sm transition hover:bg-white/90 disabled:opacity-50"
           >
             {loading ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
