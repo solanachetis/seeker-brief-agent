@@ -8,7 +8,6 @@ import {
   AlertTriangle,
   ArrowUpRight,
   Check,
-  CloudSun,
   Copy,
   Cpu,
   ExternalLink,
@@ -235,9 +234,14 @@ export function BriefDashboard() {
       <header className="border-b border-white/15 bg-black/15 backdrop-blur-md">
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-3 px-4 py-2.5">
           <div className="flex min-w-0 items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-white/15 text-[#FFE27A]">
-              <CloudSun className="h-4 w-4" />
-            </div>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/icon.svg"
+              alt="Seeker Weather"
+              width={32}
+              height={32}
+              className="h-8 w-8 shrink-0 rounded-lg shadow-sm"
+            />
             <span className="truncate text-sm font-semibold tracking-tight text-white">
               Seeker Weather
             </span>
