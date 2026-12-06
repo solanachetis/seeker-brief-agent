@@ -145,7 +145,7 @@ function buildDeterministicAnswer(
   const top3 = snapshot.holdings.slice(0, 3);
   const lines = [
     `Portfolio summary for ${snapshot.walletAddress.slice(0, 4)}...${snapshot.walletAddress.slice(-4)}:`,
-    `• Total Value: ${fmtUsd(snapshot.totalValueUsd)} across ${snapshot.totalHoldingsCount} holdings (Core: ${fmtUsd(snapshot.coreValueUsd)}, Liquid Long-Tail: ${fmtUsd(snapshot.longTailValueUsd)}).`,
+    `• Total Value: ${fmtUsd(snapshot.totalValueUsd)} across ${snapshot.totalHoldingsCount} holding${snapshot.totalHoldingsCount === 1 ? "" : "s"} (Core: ${fmtUsd(snapshot.coreValueUsd)}, Liquid Long-Tail: ${fmtUsd(snapshot.longTailValueUsd)}).`,
     `• Top 3 Positions: ${top3.map((h) => `${h.symbol} (${fmtUsd(h.valueUsd)}, ${fmtPct(h.change24hPct)})`).join(", ")}.`,
     riskTokens.length > 0
       ? `• Risk Watch: ${riskTokens.length} holding(s) have under $5K in DEX liquidity (${riskTokens.slice(0, 3).map((r) => r.symbol).join(", ")}).`

@@ -28,6 +28,14 @@ export function roundNumbersDeep<T>(value: T): T {
 
 const LONG_DECIMAL_RE = /(\d+\.\d{3,})/g;
 
+/**
+ * "/onchain/wallets/ExH22MBB…K8XngFtM/pnl" -> "/onchain/wallets/ExH2…gFtM/pnl":
+ * full addresses on screen end up in screenshots and demo videos.
+ */
+export function shortenAddresses(text: string): string {
+  return text.replace(/\b[1-9A-HJ-NP-Za-km-z]{32,44}\b/g, (a) => `${a.slice(0, 4)}…${a.slice(-4)}`);
+}
+
 /** "$16,056,390,000" -> "$16.06B", "$2,450,000.5" -> "$2.45M"; smaller amounts unchanged. */
 export function compactBigUsd(text: string): string {
   return text.replace(/\$(\d{1,3}(?:,\d{3})+|\d{7,})(\.\d+)?/g, (m, int: string, dec = "") => {

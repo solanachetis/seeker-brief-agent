@@ -58,6 +58,21 @@ const inputCls =
   "min-h-[48px] w-full rounded-2xl border border-white/15 bg-white/[0.08] px-4 py-3 text-sm text-white outline-none placeholder:text-white/50 focus:border-white/50 focus:bg-white/[0.12] transition";
 const labelCls = "mb-1.5 block text-xs font-medium text-white/80";
 
+/** Jupiter Ultra router ids ("iris", "jupiterz"…) as readable route names. */
+const ROUTER_LABELS: Record<string, string> = {
+  iris: "Jupiter aggregator",
+  metis: "Jupiter aggregator",
+  jupiterz: "Jupiter RFQ (market makers)",
+  dflow: "Jupiter via DFlow",
+  okx: "Jupiter via OKX",
+  hashflow: "Jupiter via Hashflow",
+};
+
+function routeLabel(router: string): string {
+  const key = router.trim().toLowerCase();
+  return ROUTER_LABELS[key] ?? `Jupiter · ${router}`;
+}
+
 function usdOf(t: WalletToken | undefined): number | null {
   if (!t || t.priceUsd == null) return null;
   return t.uiAmount * t.priceUsd;
@@ -818,7 +833,7 @@ function SwapPanel({
           {quote?.router && (
             <div className="mt-1.5 flex justify-between text-white/65">
               <span>Route</span>
-              <span>Jupiter · {quote.router}</span>
+              <span>{routeLabel(quote.router)}</span>
             </div>
           )}
         </div>

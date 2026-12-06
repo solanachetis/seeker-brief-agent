@@ -1,6 +1,13 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { compactBigUsd, roundForDisplay, roundNumbersDeep, toPlainAnswer } from "@/lib/answerFormat";
+import {
+  compactBigUsd,
+  roundForDisplay,
+  roundNumbersDeep,
+  shortenAddresses,
+  toPlainAnswer,
+} from "@/lib/answerFormat";
+import { rankForSolana, relevanceScore } from "@/lib/newsRelevance";
 import { concentrationVerdictFor } from "@/lib/tokenAudit";
 import { isCoreMint } from "@/lib/coreAssets";
 
@@ -63,6 +70,51 @@ describe("Assistant answer formatting", () => {
     assert.equal(toPlainAnswer(clean), clean);
     const addr = "Top holder 5Q544fKrFoe6tsEbD7S8EmxGTJYAKtTVhAW5Q5pge4j1 holds 30.59%.";
     assert.equal(toPlainAnswer(addr), addr);
+  });
+});
+
+describe("Address shortening (screenshots)", () => {
+  it("shortens wallet and mint addresses in endpoints", () => {
+    assert.equal(
+      shortenAddresses("/onchain/wallets/ExH22MBBZ3qg3Qg5A4uNicxLJTt1Cs1gBjjKK8XngFtM/pnl?networks=solana"),
+      "/onchain/wallets/ExH2…gFtM/pnl?networks=solana"
+    );
+    assert.equal(shortenAddresses("/news?page=1"), "/news?page=1");
+    assert.equal(shortenAddresses("/coins/wrapped-solana/market_chart"), "/coins/wrapped-solana/market_chart");
+  });
+});
+
+describe("News ranking for a Solana wallet", () => {
+  const item = (title: string, extra: Partial<{ relatedCoinIds: string[]; matchesWallet: boolean }> = {}) => ({
+    title,
+    relatedCoinIds: [],
+    matchesWallet: false,
+    ...extra,
+  });
+
+  it("puts wallet matches, then Solana news, before the rest and drops non-Latin titles", () => {
+    const ranked = rankForSolana(
+      [
+        item("Bitcoin mining hashprice hits record low"),
+        item("数据：12月6日午后至少1850枚中本聪时代BTC发生转移"),
+        item("Jupiter launches a new perps market"),
+        item("Blip launches zero-fee API for Solana cards", { matchesWallet: true }),
+        item("Nvidia earnings beat", {}),
+        item("Raydium volume jumps", { relatedCoinIds: ["raydium"] }),
+      ],
+      10
+    ).map((i) => i.title);
+    assert.deepEqual(ranked, [
+      "Blip launches zero-fee API for Solana cards",
+      "Jupiter launches a new perps market",
+      "Raydium volume jumps",
+      "Bitcoin mining hashprice hits record low",
+      "Nvidia earnings beat",
+    ]);
+  });
+
+  it("does not read 'solid' or 'console' as SOL", () => {
+    assert.equal(relevanceScore(item("A solid quarter for consoles")), 0);
   });
 });
 

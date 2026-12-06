@@ -175,7 +175,7 @@ export function SolanaWeather({
       >
         <sky.Icon
           aria-hidden
-          className={`pointer-events-none absolute -right-3 -top-3 h-24 w-24 ${sky.iconColor} opacity-90 drop-shadow`}
+          className={`pointer-events-none absolute right-4 top-4 h-20 w-20 ${sky.iconColor} opacity-90 drop-shadow`}
           strokeWidth={1.5}
         />
         <p className="text-xs font-medium text-white/80">Solana today · {time}</p>

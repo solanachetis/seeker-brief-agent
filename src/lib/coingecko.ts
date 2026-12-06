@@ -1,5 +1,6 @@
 import { fetchNativeSolStaking } from "./solanaStaking";
 import { safeHttpUrl } from "./security";
+import { rankForSolana } from "./newsRelevance";
 
 const COINGECKO_PRO_BASE = "https://pro-api.coingecko.com/api/v3";
 
@@ -585,8 +586,9 @@ export async function gatherMarketSnapshot(
     return Array.from(matched);
   };
 
-  const news: NewsItem[] = (Array.isArray(rawNews) ? rawNews : [])
-    .slice(0, 10)
+  // Whole page first, then keep the 10 most relevant to a Solana wallet.
+  const allNews: NewsItem[] = (Array.isArray(rawNews) ? rawNews : [])
+    .slice(0, 50)
     .map((n) => {
       const related = Array.isArray(n.related_coin_ids)
         ? n.related_coin_ids
@@ -601,11 +603,11 @@ export async function gatherMarketSnapshot(
         matchesWallet: matchedSymbols.length > 0,
         matchedSymbols,
       };
-    })
-    .sort((a, b) => Number(b.matchesWallet) - Number(a.matchesWallet));
+    });
+  const news = rankForSolana(allNews, 10);
 
-  const insights: InsightItem[] = (Array.isArray(rawInsights) ? rawInsights : [])
-    .slice(0, 8)
+  const allInsights: InsightItem[] = (Array.isArray(rawInsights) ? rawInsights : [])
+    .slice(0, 50)
     .map((i) => {
       const related = Array.isArray(i.related_coin_ids)
         ? i.related_coin_ids
@@ -622,8 +624,11 @@ export async function gatherMarketSnapshot(
         matchesWallet: matchedSymbols.length > 0,
         matchedSymbols,
       };
-    })
-    .sort((a, b) => Number(b.matchesWallet) - Number(a.matchesWallet));
+    });
+  const insights = rankForSolana(
+    allInsights.map((i) => ({ ...i, text: i.description })),
+    8
+  ).map(({ text: _text, ...i }) => i);
 
   const trending: TrendingCoin[] = (rawTrending?.coins ?? [])
     .slice(0, 8)

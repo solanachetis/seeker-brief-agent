@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { Cpu, Loader2, MessageSquare, Send } from "lucide-react";
 import type { ApiTrace, MarketSnapshot } from "@/lib/coingecko";
+import { shortenAddresses } from "@/lib/answerFormat";
 
 interface ChatMessage {
   role: "user" | "agent";
@@ -144,7 +145,7 @@ export function AgentChatPanel({ snapshot, showApi }: AgentChatPanelProps) {
                         key={c}
                         className="overflow-hidden rounded-[24px] border border-white/10 bg-slate-950/35 backdrop-blur-md px-1.5 py-0.5 text-[#FFE27A]"
                       >
-                        {c}
+                        {shortenAddresses(c)}
                       </span>
                     ))}
                   </div>

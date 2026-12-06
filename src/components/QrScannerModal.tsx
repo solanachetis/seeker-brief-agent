@@ -131,7 +131,7 @@ export function QrScannerModal({
             </div>
             <div>
               <h3 className="text-lg font-semibold tracking-tight text-white">Scan QR code</h3>
-              <p className="text-xs text-white/70">Solana address or Solana Pay</p>
+              <p className="text-xs text-white/70">Wallet, .skr, Solana Pay or token</p>
             </div>
           </div>
           <button

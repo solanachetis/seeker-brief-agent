@@ -15,6 +15,7 @@ import {
 import type { WalletHolding } from "@/lib/coingecko";
 import type { TokenAuditResult } from "@/lib/tokenAudit";
 import { SOL_NATIVE_PLACEHOLDER } from "@/lib/coreAssets";
+import { shortenAddresses } from "@/lib/answerFormat";
 
 interface TokenAuditDrawerProps {
   holding: WalletHolding | null;
@@ -381,7 +382,7 @@ export function TokenAuditDrawer({
                         key={t.id}
                         className="flex items-center justify-between gap-2"
                       >
-                        <span className="truncate">{t.endpoint}</span>
+                        <span className="truncate">{shortenAddresses(t.endpoint)}</span>
                         <span
                           className={
                             t.status === "ok"

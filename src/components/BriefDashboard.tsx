@@ -31,6 +31,7 @@ import { TokenAuditDrawer } from "./TokenAuditDrawer";
 import { AgentChatPanel } from "./AgentChatPanel";
 import { WalletActions } from "./WalletActions";
 import { SolanaWeather } from "./SolanaWeather";
+import { shortenAddresses } from "@/lib/answerFormat";
 
 interface BriefResponse {
   identity: ResolvedIdentity;
@@ -465,7 +466,8 @@ export function BriefDashboard() {
                       {fmtUsd(data.snapshot.totalValueUsd)}
                     </div>
                     <div className="font-mono-num text-[11px] text-white/80">
-                      {data.snapshot.totalHoldingsCount} holdings
+                      {data.snapshot.totalHoldingsCount}{" "}
+                      {data.snapshot.totalHoldingsCount === 1 ? "holding" : "holdings"}
                       {data.snapshot.stakedSol > 0 && (
                         <span className="text-[#FFE27A]">
                           {" "}
@@ -617,7 +619,7 @@ export function BriefDashboard() {
                         </p>
                         {showApi && (
                           <div className="mt-2 break-all font-mono-num text-[10px] text-white/80">
-                            SOURCE: <span className="text-[#FFE27A]">{sig.citationEndpoint}</span>
+                            SOURCE: <span className="text-[#FFE27A]">{shortenAddresses(sig.citationEndpoint)}</span>
                           </div>
                         )}
                       </div>
@@ -1000,7 +1002,7 @@ export function BriefDashboard() {
                           }`}
                         />
                         <span className="text-white">{t.label}</span>
-                        <span className="min-w-0 break-all text-white/80">{t.endpoint}</span>
+                        <span className="min-w-0 break-all text-white/80">{shortenAddresses(t.endpoint)}</span>
                       </div>
                       <div className="flex items-center gap-3 text-white/85">
                         <span>{t.recordCount} rec</span>
