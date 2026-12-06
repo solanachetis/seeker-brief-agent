@@ -82,18 +82,16 @@ export async function verifySeekerIdentity(
         }
         if (candidateMints.length === 0) return { hasSgt: false, sgtMint: null };
 
-        // Inspect up to 12 Token-2022 NFT mints for the official SGT group extension.
-        const mintInfos = await Promise.all(
-          candidateMints.slice(0, 12).map((mint) =>
-            connection
-              .getParsedAccountInfo(new PublicKey(mint), "confirmed")
-              .then((r) => ({ mint, value: r.value }))
-              .catch(() => ({ mint, value: null }))
-          )
+        // Batch-inspect up to 100 Token-2022 NFT mints in a single RPC call for the official SGT group.
+        const batch = candidateMints.slice(0, 100);
+        const mintInfos = await connection.getMultipleParsedAccounts(
+          batch.map((m) => new PublicKey(m)),
+          { commitment: "confirmed" }
         );
-        for (const item of mintInfos) {
+        for (let i = 0; i < mintInfos.value.length; i++) {
+          const accInfo = mintInfos.value[i];
           const parsed = (
-            item.value?.data as {
+            accInfo?.data as {
               parsed?: { info?: { extensions?: ParsedMintExtension[] } };
             } | null
           )?.parsed;
@@ -105,7 +103,7 @@ export async function verifySeekerIdentity(
               e.state?.group === SGT_GROUP_ADDRESS
           );
           if (match) {
-            return { hasSgt: true, sgtMint: item.mint };
+            return { hasSgt: true, sgtMint: batch[i] };
           }
         }
         return { hasSgt: false, sgtMint: null };

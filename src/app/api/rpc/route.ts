@@ -7,6 +7,7 @@ import {
   getClientIp,
   isAllowedOrigin,
   readSafeJsonBody,
+  redactSensitiveText,
 } from "@/lib/security";
 
 /**
@@ -86,22 +87,33 @@ export async function POST(request: NextRequest) {
     }
   }
 
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 10_000);
   try {
     const upstream = await fetch(getSolanaRpcUrl(), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
       cache: "no-store",
+      signal: controller.signal,
     });
     const text = await upstream.text();
-    return new NextResponse(text, {
+    const safeText = upstream.ok ? text : redactSensitiveText(text);
+    return new NextResponse(safeText, {
       status: upstream.status,
       headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
     });
-  } catch {
+  } catch (err) {
+    const aborted = err instanceof Error && err.name === "AbortError";
     return NextResponse.json(
-      { jsonrpc: "2.0", id: null, error: { code: -32000, message: "RPC unavailable" } },
-      { status: 502 }
+      {
+        jsonrpc: "2.0",
+        id: null,
+        error: { code: -32000, message: aborted ? "RPC timeout" : "RPC unavailable" },
+      },
+      { status: aborted ? 504 : 502 }
     );
+  } finally {
+    clearTimeout(timeout);
   }
 }

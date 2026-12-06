@@ -81,6 +81,17 @@ public final class BuildConfig {
 $manifestSrc = [System.IO.File]::ReadAllText((Join-Path $root "app\AndroidManifest.xml"))
 $cleartextFlag = if ($isHttpsRelease) { "false" } else { "true" }
 $manifestBuilt = $manifestSrc -replace 'android:usesCleartextTraffic="(true|false)"', "android:usesCleartextTraffic=`"$cleartextFlag`""
+$appLinksFilter = if ($isHttpsRelease) {
+@"
+<intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="$appHost" />
+            </intent-filter>
+"@
+} else { "" }
+$manifestBuilt = $manifestBuilt.Replace("<!-- APP_LINKS_FILTER -->", $appLinksFilter)
 $builtManifestPath = Join-Path $buildDir "AndroidManifest.xml"
 [System.IO.File]::WriteAllText($builtManifestPath, $manifestBuilt, $utf8NoBom)
 

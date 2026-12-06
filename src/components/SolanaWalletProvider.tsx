@@ -22,7 +22,7 @@ function ensureSeekerConnectRegistered() {
   try {
     win[SEEKER_REG_KEY] = registerSeekerConnect({
       identity: {
-        name: "Seeker Brief Agent",
+        name: "Seeker Weather",
         uri: window.location.origin,
         icon: "/icon.svg",
       },

@@ -143,7 +143,7 @@ public class MainActivity extends Activity {
 
             @Override
             public boolean onConsoleMessage(ConsoleMessage consoleMessage) {
-                if (consoleMessage != null) {
+                if (!APP_URL.startsWith("https://") && consoleMessage != null) {
                     Log.d(TAG, consoleMessage.messageLevel() + ": " + consoleMessage.message()
                             + " (" + consoleMessage.sourceId() + ":" + consoleMessage.lineNumber() + ")");
                 }
@@ -197,12 +197,12 @@ public class MainActivity extends Activity {
                     String offlineHint = APP_URL.startsWith("https://")
                             ? "Check your internet connection and tap Retry."
                             : "Check your internet connection (or run <code>adb reverse tcp:3120 tcp:3120</code> in USB dev mode).";
-                    String html = "<html><body style='background:#120D33;color:#FFFFFF;font-family:sans-serif;padding:32px;text-align:center;'>"
-                            + "<h2 style='font-family:monospace;margin-top:48px;margin-bottom:8px;'>SEEKER <span style='color:#14F195;'>BRIEF</span></h2>"
-                            + "<p style='color:#9CA3AF;font-size:14px;line-height:1.5;'>Unable to reach <b>" + APP_URL + "</b>.<br/>"
+                    String html = "<html><body style='background:#0D1333;color:#FFFFFF;font-family:sans-serif;padding:32px;text-align:center;'>"
+                            + "<h2 style='margin-top:48px;margin-bottom:8px;'>Seeker <span style='color:#FFE27A;'>Weather</span></h2>"
+                            + "<p style='color:rgba(255,255,255,0.8);font-size:14px;line-height:1.5;'>Unable to reach <b>" + APP_URL + "</b>.<br/>"
                             + offlineHint + "</p>"
                             + "<button onclick='window.location.href=\"" + APP_URL + "\"' "
-                            + "style='margin-top:20px;padding:12px 28px;border:none;border-radius:0;background:#14F195;color:#0D0E10;font-weight:900;font-size:14px;'>Retry</button>"
+                            + "style='margin-top:20px;padding:12px 28px;border:none;border-radius:999px;background:#FFFFFF;color:#1B2240;font-weight:700;font-size:14px;'>Retry</button>"
                             + "</body></html>";
                     view.loadDataWithBaseURL(null, html, "text/html", "UTF-8", null);
                 }
