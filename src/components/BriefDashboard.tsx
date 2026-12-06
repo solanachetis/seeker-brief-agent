@@ -289,7 +289,7 @@ export function BriefDashboard() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-2xl px-4 pb-24 pt-5">
+      <main className="mx-auto max-w-2xl px-4 pb-6 pt-5">
         {/* Main Wallet Tab: Weather + Send/Receive/Swap + My Tokens */}
         <div hidden={tab !== "wallet"}>
         <SolanaWeather
@@ -1061,7 +1061,7 @@ export function BriefDashboard() {
       </nav>
 
       {/* Subtle Footer with CoinGecko Attribution & Show API toggle for judges */}
-      <footer className="mb-20 mt-10 border-t border-white/10 py-4">
+      <footer className="mb-16 mt-2 border-t border-white/10 py-3">
         <div className="mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-2 px-4 text-[11px] text-white/70">
           <a
             href="https://www.coingecko.com/en/api"
