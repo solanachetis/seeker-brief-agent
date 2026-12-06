@@ -80,7 +80,7 @@ function usdOf(t: WalletToken | undefined): number | null {
 
 function fmtUsd(v: number | null): string {
   if (v == null || !Number.isFinite(v)) return "—";
-  return `$${v.toLocaleString("en-US", { maximumFractionDigits: 2, minimumFractionDigits: 2 })}`;
+  return `${v < 0 ? "-" : ""}$${Math.abs(v).toLocaleString("en-US", { maximumFractionDigits: 2, minimumFractionDigits: 2 })}`;
 }
 
 function TxResult({ signature, status }: { signature: string; status: string }) {

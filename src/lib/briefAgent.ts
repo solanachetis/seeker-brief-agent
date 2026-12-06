@@ -1,6 +1,6 @@
 import type { MarketSnapshot } from "./coingecko";
 import type { ResolvedIdentity } from "./solanaIdentity";
-import { compactBigUsd } from "./answerFormat";
+import { compactBigUsd, fmtUsdShort } from "./answerFormat";
 
 export interface BriefSignal {
   id: string;
@@ -23,11 +23,7 @@ export interface MorningBrief {
 
 function fmtUsd(v: number): string {
   if (!Number.isFinite(v)) return "$0";
-  if (Math.abs(v) >= 1_000_000_000) return `$${(v / 1_000_000_000).toFixed(2)}B`;
-  if (Math.abs(v) >= 1_000_000) return `$${(v / 1_000_000).toFixed(2)}M`;
-  if (Math.abs(v) >= 1_000) return `$${(v / 1_000).toFixed(2)}K`;
-  if (Math.abs(v) >= 1) return `$${v.toFixed(2)}`;
-  return `$${v.toFixed(4)}`;
+  return fmtUsdShort(v);
 }
 
 function fmtPct(v: number | null): string {

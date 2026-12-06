@@ -2,6 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
   compactBigUsd,
+  fmtUsdShort,
   roundForDisplay,
   roundNumbersDeep,
   shortenAddresses,
@@ -56,6 +57,15 @@ describe("Assistant answer formatting", () => {
       "Core assets worth $107,055.31 and $51,367.2, pool $3,885.94, total $16.06B."
     );
     assert.equal(toPlainAnswer("Already $2,529.11."), "Already $2,529.11.");
+  });
+
+  it("puts the minus sign before the dollar", () => {
+    assert.equal(fmtUsdShort(-751.8), "-$751.80");
+    assert.equal(fmtUsdShort(2529.11), "$2.53K");
+    assert.equal(fmtUsdShort(-2529.11), "-$2.53K");
+    assert.equal(fmtUsdShort(-0.0123), "-$0.0123");
+    assert.equal(fmtUsdShort(0), "$0.00");
+    assert.equal(fmtUsdShort(16_056_390_000), "$16.06B");
   });
 
   it("shortens millions and billions", () => {

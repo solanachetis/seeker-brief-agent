@@ -15,7 +15,7 @@ import {
 import type { WalletHolding } from "@/lib/coingecko";
 import type { TokenAuditResult } from "@/lib/tokenAudit";
 import { SOL_NATIVE_PLACEHOLDER } from "@/lib/coreAssets";
-import { shortenAddresses } from "@/lib/answerFormat";
+import { fmtUsdShort, shortenAddresses } from "@/lib/answerFormat";
 
 interface TokenAuditDrawerProps {
   holding: WalletHolding | null;
@@ -30,12 +30,7 @@ interface TokenAuditDrawerProps {
 
 function fmtUsd(v: number | null | undefined): string {
   if (v === null || v === undefined || !Number.isFinite(v)) return "—";
-  if (Math.abs(v) >= 1_000_000_000) return `$${(v / 1_000_000_000).toFixed(2)}B`;
-  if (Math.abs(v) >= 1_000_000) return `$${(v / 1_000_000).toFixed(2)}M`;
-  if (Math.abs(v) >= 1_000) return `$${(v / 1_000).toFixed(2)}K`;
-  if (Math.abs(v) >= 1) return `$${v.toFixed(2)}`;
-  if (v === 0) return "$0.00";
-  return `$${v.toFixed(4)}`;
+  return fmtUsdShort(v);
 }
 
 function fmtPct(v: number | null | undefined): string {

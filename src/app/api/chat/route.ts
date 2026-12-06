@@ -11,7 +11,7 @@ import {
   readSafeJsonBody,
   sanitizeCoinGeckoId,
 } from "@/lib/security";
-import { roundNumbersDeep, toPlainAnswer } from "@/lib/answerFormat";
+import { fmtUsdShort, roundNumbersDeep, toPlainAnswer } from "@/lib/answerFormat";
 
 interface ChatRequest {
   question?: string;
@@ -28,11 +28,7 @@ interface ChatResponse {
 
 function fmtUsd(v: number | null | undefined): string {
   if (v === null || v === undefined || !Number.isFinite(v)) return "$0";
-  if (Math.abs(v) >= 1_000_000_000) return `$${(v / 1_000_000_000).toFixed(2)}B`;
-  if (Math.abs(v) >= 1_000_000) return `$${(v / 1_000_000).toFixed(2)}M`;
-  if (Math.abs(v) >= 1_000) return `$${(v / 1_000).toFixed(2)}K`;
-  if (Math.abs(v) >= 1) return `$${v.toFixed(2)}`;
-  return `$${v.toFixed(4)}`;
+  return fmtUsdShort(v);
 }
 
 function fmtPct(v: number | null | undefined): string {
