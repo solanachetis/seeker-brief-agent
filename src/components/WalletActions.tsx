@@ -23,6 +23,7 @@ import {
 import type { WalletHolding } from "@/lib/coingecko";
 import type { TokenAuditResult } from "@/lib/tokenAudit";
 import { QrScannerModal } from "./QrScannerModal";
+import { haptic } from "@/lib/haptics";
 import {
   POPULAR_TOKENS,
   SOL_FEE_RESERVE,
@@ -112,14 +113,14 @@ function Modal({
 
   const sheet = (
     <div
-      className="fixed inset-0 z-[100] flex items-end justify-center bg-black/65 backdrop-blur-sm sm:items-center sm:p-4"
+      className="sheet-backdrop fixed inset-0 z-[100] flex items-end justify-center bg-black/65 backdrop-blur-sm sm:items-center sm:p-4"
       onClick={onClose}
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-[32px] border border-white/20 bg-gradient-to-b from-[#1A2852] to-[#111938] px-5 pb-8 pt-3 text-white shadow-2xl sm:rounded-[32px]"
+        className="sheet-panel max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-[32px] border border-white/20 bg-gradient-to-b from-[#1A2852] to-[#111938] px-5 pb-8 pt-3 text-white shadow-2xl sm:rounded-[32px]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Native-style grab handle */}
@@ -313,7 +314,10 @@ function SendPanel({
       setResult({ signature, status: "pending" });
       const status = await waitForConfirmation(connection, signature);
       setResult({ signature, status });
-      if (status === "confirmed") onDone();
+      if (status === "confirmed") {
+        haptic("success");
+        onDone();
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Transaction was not sent.");
       setStep("review");
@@ -664,7 +668,10 @@ function SwapPanel({
       if (json.signature) {
         const ok = json.status === "Success";
         setResult({ signature: json.signature, status: ok ? "confirmed" : "failed" });
-        if (ok) onDone();
+        if (ok) {
+          haptic("success");
+          onDone();
+        }
       } else {
         throw new Error(json.error || "Swap failed.");
       }
@@ -701,6 +708,15 @@ function SwapPanel({
             ? "warn"
             : "safe";
   const requiresAck = guardLevel === "high" || guardLevel === "unverified";
+
+  // Buzz once each time Swap Guard turns to a risk level (not on every re-render).
+  const lastGuardLevel = useRef(guardLevel);
+  useEffect(() => {
+    const prev = lastGuardLevel.current;
+    lastGuardLevel.current = guardLevel;
+    const risky = (l: string) => l === "high" || l === "unverified";
+    if (risky(guardLevel) && !risky(prev)) haptic("alert");
+  }, [guardLevel]);
 
   return (
     <Modal title="Swap" subtitle="Best route via Jupiter · protected by CoinGecko" onClose={onClose}>

@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Camera, Loader2, X } from "lucide-react";
+import { haptic } from "@/lib/haptics";
 
 type DetectedBarcode = { rawValue?: string };
 type BarcodeDetectorLike = {
@@ -106,6 +107,7 @@ export function QrScannerModal({
                   if (parsed) {
                     cancelled = true;
                     stream?.getTracks().forEach((t) => t.stop());
+                    haptic("scan");
                     onDetected(parsed);
                     return;
                   }
@@ -137,14 +139,14 @@ export function QrScannerModal({
 
   const sheet = (
     <div
-      className="fixed inset-0 z-[110] flex items-end justify-center bg-black/75 backdrop-blur-sm sm:items-center sm:p-4"
+      className="sheet-backdrop fixed inset-0 z-[110] flex items-end justify-center bg-black/75 backdrop-blur-sm sm:items-center sm:p-4"
       onClick={onClose}
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-label="Scan Solana QR Code"
-        className="w-full max-w-md overflow-hidden rounded-t-[32px] border border-white/20 bg-gradient-to-b from-[#1A2852] to-[#111938] px-5 pb-8 pt-3 text-white shadow-2xl sm:rounded-[32px]"
+        className="sheet-panel w-full max-w-md overflow-hidden rounded-t-[32px] border border-white/20 bg-gradient-to-b from-[#1A2852] to-[#111938] px-5 pb-8 pt-3 text-white shadow-2xl sm:rounded-[32px]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mx-auto mb-3 h-1.5 w-11 rounded-full bg-white/25 sm:hidden" />

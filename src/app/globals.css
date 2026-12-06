@@ -55,6 +55,44 @@ html[data-sky="night"] body {
   font-variant-numeric: tabular-nums;
 }
 
+/* Bottom sheets (Send / Receive / Swap / Scan): native-style slide up. */
+@keyframes sheet-backdrop-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes sheet-slide-up {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+
+@keyframes sheet-pop-in {
+  from { opacity: 0; transform: translateY(16px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+.sheet-backdrop {
+  animation: sheet-backdrop-in 180ms ease-out;
+}
+
+.sheet-panel {
+  animation: sheet-slide-up 180ms ease-out;
+}
+
+/* From the sm breakpoint the sheet is a centered card: a short pop reads better. */
+@media (min-width: 640px) {
+  .sheet-panel {
+    animation-name: sheet-pop-in;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet-backdrop,
+  .sheet-panel {
+    animation: none;
+  }
+}
+
 .wallet-adapter-modal {
   z-index: 9999 !important;
 }
