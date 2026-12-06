@@ -44,7 +44,7 @@ import {
   type WalletToken,
 } from "@/lib/walletOps";
 
-type Panel = "send" | "receive" | "swap" | null;
+type Panel = "send" | "receive" | "swap" | "scan" | null;
 
 const btnPrimary =
   "flex min-h-[44px] items-center justify-center gap-1.5 rounded-full border border-white bg-white px-4 py-2 text-xs font-semibold text-[#1B2240] shadow-sm transition hover:bg-white/90 disabled:cursor-not-allowed disabled:opacity-50";
@@ -205,18 +205,22 @@ function ReceivePanel({ address, onClose }: { address: string; onClose: () => vo
 
 function SendPanel({
   tokens,
+  initialRecipient,
+  initialAmount,
   onClose,
   onDone,
 }: {
   tokens: WalletToken[];
+  initialRecipient?: string;
+  initialAmount?: string;
   onClose: () => void;
   onDone: () => void;
 }) {
   const { connection } = useConnection();
   const { publicKey, sendTransaction } = useWallet();
   const [mint, setMint] = useState(tokens[0]?.mint ?? SOL_MINT);
-  const [recipient, setRecipient] = useState("");
-  const [amount, setAmount] = useState("");
+  const [recipient, setRecipient] = useState(initialRecipient ?? "");
+  const [amount, setAmount] = useState(initialAmount ?? "");
   const [step, setStep] = useState<"form" | "review" | "sending">("form");
   const [resolved, setResolved] = useState<{ address: string; domain: string | null } | null>(
     null
@@ -901,6 +905,10 @@ export function WalletActions({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [panel, setPanel] = useState<Panel>(null);
+  const [prefillSend, setPrefillSend] = useState<{
+    recipient: string;
+    amount?: string;
+  } | null>(null);
 
   const known = useMemo(() => {
     const m = new Map<string, KnownTokenMeta>();
@@ -995,23 +1003,27 @@ export function WalletActions({
         </button>
       </div>
 
-      <div className="mt-4 flex justify-around">
+      <div className="mt-4 grid grid-cols-4 gap-2">
         {(
           [
             { key: "send", label: "Send", Icon: Send, needsTokens: true },
             { key: "receive", label: "Receive", Icon: ArrowDownToLine, needsTokens: false },
             { key: "swap", label: "Swap", Icon: ArrowLeftRight, needsTokens: true },
+            { key: "scan", label: "Scan", Icon: QrCode, needsTokens: true },
           ] as const
         ).map(({ key, label, Icon, needsTokens }) => (
           <button
             key={key}
             type="button"
             disabled={needsTokens && !tokens}
-            onClick={() => setPanel(key)}
-            className="flex min-w-[72px] flex-col items-center gap-1.5 text-xs font-medium text-white disabled:opacity-50"
+            onClick={() => {
+              setPrefillSend(null);
+              setPanel(key);
+            }}
+            className="flex flex-col items-center gap-1.5 text-xs font-medium text-white disabled:opacity-50"
           >
-            <span className="flex h-[58px] w-[58px] items-center justify-center rounded-full bg-white text-[#1B2240] shadow-md transition active:scale-95">
-              <Icon className="h-6 w-6" />
+            <span className="flex h-[54px] w-[54px] items-center justify-center rounded-full bg-white text-[#1B2240] shadow-md transition active:scale-95">
+              <Icon className="h-5 w-5" />
             </span>
             {label}
           </button>
@@ -1020,8 +1032,26 @@ export function WalletActions({
       {error && <p className="mt-2 font-mono-num text-xs text-[#F87171]">{error}</p>}
 
       {panel === "receive" && <ReceivePanel address={address} onClose={() => setPanel(null)} />}
+      {panel === "scan" && tokens && (
+        <QrScannerModal
+          onDetected={(scanned) => {
+            setPrefillSend(scanned);
+            setPanel("send");
+          }}
+          onClose={() => setPanel(null)}
+        />
+      )}
       {panel === "send" && tokens && (
-        <SendPanel tokens={tokens} onClose={() => setPanel(null)} onDone={handleDone} />
+        <SendPanel
+          tokens={tokens}
+          initialRecipient={prefillSend?.recipient}
+          initialAmount={prefillSend?.amount}
+          onClose={() => {
+            setPrefillSend(null);
+            setPanel(null);
+          }}
+          onDone={handleDone}
+        />
       )}
       {panel === "swap" && tokens && (
         <SwapPanel tokens={tokens} onClose={() => setPanel(null)} onDone={handleDone} />
