@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { roundForDisplay, roundNumbersDeep, toPlainAnswer } from "@/lib/answerFormat";
+import { compactBigUsd, roundForDisplay, roundNumbersDeep, toPlainAnswer } from "@/lib/answerFormat";
 import { concentrationVerdictFor } from "@/lib/tokenAudit";
 import { isCoreMint } from "@/lib/coreAssets";
 
@@ -49,6 +49,13 @@ describe("Assistant answer formatting", () => {
       "Core assets worth $107,055.31 and $51,367.2, pool $3,885.94, total $16.06B."
     );
     assert.equal(toPlainAnswer("Already $2,529.11."), "Already $2,529.11.");
+  });
+
+  it("shortens millions and billions", () => {
+    assert.equal(
+      compactBigUsd("liquidity of $16,056,390,000. and $2450000.5 vs $107,055.31"),
+      "liquidity of $16.06B. and $2.45M vs $107,055.31"
+    );
   });
 
   it("leaves clean text and addresses alone", () => {

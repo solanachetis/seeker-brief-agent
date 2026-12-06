@@ -1,5 +1,6 @@
 import type { MarketSnapshot } from "./coingecko";
 import type { ResolvedIdentity } from "./solanaIdentity";
+import { compactBigUsd } from "./answerFormat";
 
 export interface BriefSignal {
   id: string;
@@ -208,7 +209,7 @@ export async function generateMorningBrief(
 Write in clear, natural English.
 STRICT RULES:
 - Use ONLY numbers present in the JSON context below. Never invent prices, percentages, or claims.
-- Format USD amounts with thousands separators and at most 2 decimals (e.g. $154,750.51) and percentages with at most 2 decimals (e.g. -12.36%).
+- Format USD amounts with thousands separators and at most 2 decimals (e.g. $154,750.51), shorten millions and billions ($4.35M, $16.06B), and percentages with at most 2 decimals (e.g. -12.36%).
 - Do not give financial advice.
 - Keep it crisp and useful for a Solana Seeker user.
 - Return valid JSON with keys: "headline" (string, <= 110 chars), "summary" (string, 2-3 sentences), "signals" (array of 3 objects with keys: "id", "severity" ("info"|"opportunity"|"warning"), "title", "body", "citationLabel", "citationEndpoint").
@@ -283,16 +284,16 @@ ${JSON.stringify(compactContext)}`;
       return {
         ...fallback,
         engine: candidate.label,
-        headline: parsed.headline,
-        summary: parsed.summary,
+        headline: compactBigUsd(parsed.headline),
+        summary: compactBigUsd(parsed.summary),
         signals: parsed.signals.slice(0, 4).map((s, idx) => ({
           id: s.id || `sig-${idx}`,
           severity:
             s.severity === "opportunity" || s.severity === "warning"
               ? s.severity
               : "info",
-          title: String(s.title || ""),
-          body: String(s.body || ""),
+          title: compactBigUsd(String(s.title || "")),
+          body: compactBigUsd(String(s.body || "")),
           citationLabel: String(s.citationLabel || "CoinGecko API"),
           citationEndpoint: String(s.citationEndpoint || "/onchain/wallets"),
         })),

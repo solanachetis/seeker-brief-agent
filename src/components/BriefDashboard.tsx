@@ -90,6 +90,18 @@ export function BriefDashboard() {
   const [walletInput, setWalletInput] = useState(SAMPLE_WALLETS[0].address);
   const [showApi, setShowApi] = useState(false);
   const [showMoreNews, setShowMoreNews] = useState(false);
+  // The extra News sections open above the "Explore more" button, out of sight:
+  // bring the first one into view so the tap visibly does something.
+  const moreNewsRef = useRef<HTMLDivElement | null>(null);
+  const scrollToMoreNews = useRef(false);
+  useEffect(() => {
+    if (!showMoreNews || !scrollToMoreNews.current) return;
+    scrollToMoreNews.current = false;
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    requestAnimationFrame(() =>
+      moreNewsRef.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" })
+    );
+  }, [showMoreNews]);
   const [tab, setTab] = useState<AppTab>("wallet");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -777,7 +789,11 @@ export function BriefDashboard() {
               </section>
 
               {/* Solana Long-Tail DEX Pools + Tokenized Stocks RWA (behind Explore more) */}
-              <div hidden={tab !== "news" || !showMoreNews} className="space-y-6">
+              <div
+                ref={moreNewsRef}
+                hidden={tab !== "news" || !showMoreNews}
+                className="scroll-mt-20 space-y-6"
+              >
               <section className="overflow-hidden rounded-[24px] border border-white/10 bg-slate-950/35 backdrop-blur-md">
                 <div className="flex items-center justify-between border-b border-white/10 px-4 py-2.5">
                   <span className="inline-flex items-center gap-1.5 font-mono-num text-[11px] uppercase tracking-wider text-white">
@@ -947,7 +963,10 @@ export function BriefDashboard() {
               <div className="flex justify-center">
                 <button
                   type="button"
-                  onClick={() => setShowMoreNews((v) => !v)}
+                  onClick={() => {
+                    if (!showMoreNews) scrollToMoreNews.current = true;
+                    setShowMoreNews((v) => !v);
+                  }}
                   className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-white/25 bg-slate-950/35 px-5 py-2 text-xs font-medium text-white backdrop-blur-md transition hover:bg-slate-950/50"
                 >
                   {showMoreNews

@@ -28,6 +28,17 @@ export function roundNumbersDeep<T>(value: T): T {
 
 const LONG_DECIMAL_RE = /(\d+\.\d{3,})/g;
 
+/** "$16,056,390,000" -> "$16.06B", "$2,450,000.5" -> "$2.45M"; smaller amounts unchanged. */
+export function compactBigUsd(text: string): string {
+  return text.replace(/\$(\d{1,3}(?:,\d{3})+|\d{7,})(\.\d+)?/g, (m, int: string, dec = "") => {
+    const v = Number(int.replace(/,/g, "") + dec);
+    if (!Number.isFinite(v) || v < 1_000_000) return m;
+    return v >= 1_000_000_000
+      ? `$${(v / 1_000_000_000).toFixed(2)}B`
+      : `$${(v / 1_000_000).toFixed(2)}M`;
+  });
+}
+
 /** Turns Markdown into plain text with "•" bullets and trims over-long decimals. */
 export function toPlainAnswer(text: string): string {
   return text
@@ -51,6 +62,7 @@ export function toPlainAnswer(text: string): string {
         .replace(/\$(\d{4,})(\.\d+)?/g, (_m, int: string, dec = "") =>
           `$${int.replace(/\B(?=(\d{3})+(?!\d))/g, ",")}${dec}`
         );
+      l = compactBigUsd(l);
       return bullet ? `• ${l.trim()}` : l;
     })
     .join("\n")
