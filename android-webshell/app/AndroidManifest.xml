@@ -22,7 +22,7 @@
     </queries>
 
     <application
-        android:label="Seeker Brief"
+        android:label="Seeker Weather"
         android:icon="@mipmap/ic_launcher"
         android:theme="@style/Theme.SeekerBrief"
         android:allowBackup="false"

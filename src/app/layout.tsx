@@ -16,9 +16,12 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Seeker Brief Agent — Solana Long-Tail Morning Brief",
+  title: "Seeker Weather — Solana Seeker Wallet",
   description:
-    "AI portfolio & long-tail market briefing agent for Solana Seeker wallets, powered by live CoinGecko Pro Analyst API data and Gemini 3.8 Flash.",
+    "A simple, weather-inspired Solana Seeker wallet with live CoinGecko Pro Swap Guard, SGT & .skr identity, and AI assistant.",
+  icons: {
+    icon: "/icon.svg",
+  },
 };
 
 export default function RootLayout({
@@ -28,7 +31,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={`${inter.variable} ${jetbrainsMono.variable}`}>
-      <body className="min-h-screen bg-[#0D0E10] text-[#F3F4F6] antialiased">
+      <body className="min-h-screen bg-[#0D1333] text-white antialiased">
         <SolanaWalletProvider>{children}</SolanaWalletProvider>
       </body>
     </html>

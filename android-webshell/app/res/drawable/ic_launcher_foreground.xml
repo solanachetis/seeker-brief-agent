@@ -1,24 +1,34 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Same mark as public/icon.svg: green frame + terminal prompt, inside the 72dp safe zone. -->
+<!-- Option A: Seeker Weather Wallet (White wallet + golden rising sun, centered in 72dp safe zone) -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <!-- Rising golden sun behind the wallet (cx=63, cy=41, r=14) -->
+    <path android:pathData="M63,27 A14,14 0 1,0 63,55 A14,14 0 1,0 63,27 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="49"
+                android:startY="27"
+                android:endX="77"
+                android:endY="55"
+                android:startColor="#FFFFF2B2"
+                android:endColor="#FFF7B733" />
+        </aapt:attr>
+    </path>
+    <!-- Clean white rounded wallet body (x=27..79, y=43..79, rx=10) -->
     <path
-        android:strokeColor="#FF14F195"
-        android:strokeWidth="3"
-        android:fillColor="#00000000"
-        android:pathData="M30,30h48v48h-48z" />
+        android:fillColor="#FAFFFFFF"
+        android:pathData="M37,43 H69 C74.52,43 79,47.48 79,53 V69 C79,74.52 74.52,79 69,79 H37 C31.48,79 27,74.52 27,69 V53 C27,47.48 31.48,43 37,43 Z" />
+    <!-- Wallet clasp on the right (x=63..82, y=54..68, rx=7) -->
     <path
-        android:strokeColor="#FF14F195"
-        android:strokeWidth="4"
-        android:strokeLineCap="square"
-        android:fillColor="#00000000"
-        android:pathData="M42,46 L50,54 L42,62" />
+        android:fillColor="#FF1B5EA8"
+        android:pathData="M70,54 H75 C78.87,54 82,57.13 82,61 C82,64.87 78.87,68 75,68 H70 C66.13,68 63,64.87 63,61 C63,57.13 66.13,54 70,54 Z" />
+    <!-- Golden clasp dot (cx=70, cy=61, r=3.2) -->
     <path
-        android:strokeColor="#FF14F195"
-        android:strokeWidth="4"
-        android:fillColor="#00000000"
-        android:pathData="M54,62 L66,62" />
+        android:fillColor="#FFFFE27A"
+        android:pathData="M70,57.8 A3.2,3.2 0 1,0 70,64.2 A3.2,3.2 0 1,0 70,57.8 Z" />
 </vector>
