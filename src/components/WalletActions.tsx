@@ -680,20 +680,27 @@ function SwapPanel({
   const impact = quote?.priceImpactPct != null ? Number(quote.priceImpactPct) : null;
 
   const isCoreOutput = CORE_VERIFIED_MINTS.has(outputMint);
-  const guardLevel: "core" | "loading" | "safe" | "warn" | "high" = isCoreOutput
+  // The audit route answers 200 even when CoinGecko returned nothing (empty holders,
+  // null GT Score), so an empty audit must count as "unverified", never as "clear".
+  const holdersKnown = (guardAudit?.holders.length ?? 0) > 0;
+  const auditHasData = guardAudit != null && (guardAudit.gtScore != null || holdersKnown);
+  const guardLevel: "core" | "loading" | "safe" | "warn" | "high" | "unverified" = isCoreOutput
     ? "core"
     : guardLoading
       ? "loading"
-      : guardAudit?.concentrationVerdict === "high-whale-risk" ||
+      : (holdersKnown && guardAudit?.concentrationVerdict === "high-whale-risk") ||
           (guardAudit?.gtScore != null && guardAudit.gtScore < 35) ||
           (impact != null && Math.abs(impact) > 5)
         ? "high"
-        : guardAudit?.concentrationVerdict === "moderate" ||
-            (guardAudit?.gtScore != null && guardAudit.gtScore < 60) ||
-            (impact != null && Math.abs(impact) > 2)
-          ? "warn"
-          : "safe";
-  const requiresAck = guardLevel === "high";
+        : !auditHasData
+          ? "unverified"
+          : !holdersKnown ||
+              guardAudit?.concentrationVerdict === "moderate" ||
+              (guardAudit?.gtScore != null && guardAudit.gtScore < 60) ||
+              (impact != null && Math.abs(impact) > 2)
+            ? "warn"
+            : "safe";
+  const requiresAck = guardLevel === "high" || guardLevel === "unverified";
 
   return (
     <Modal title="Swap" subtitle="Best route via Jupiter · protected by CoinGecko" onClose={onClose}>
@@ -807,7 +814,7 @@ function SwapPanel({
             className={`rounded-xl border p-3 text-xs ${
               guardLevel === "high"
                 ? "border-[#EF4444]/50 bg-[#EF4444]/10 text-[#FECACA]"
-                : guardLevel === "warn"
+                : guardLevel === "warn" || guardLevel === "unverified"
                   ? "border-[#F59E0B]/50 bg-[#F59E0B]/10 text-[#FDE68A]"
                   : "border-[#14F195]/30 bg-[#14F195]/10 text-[#D1FAE5]"
             }`}
@@ -816,7 +823,7 @@ function SwapPanel({
               <span className="flex items-center gap-1.5 font-semibold">
                 {guardLevel === "loading" ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                ) : guardLevel === "high" || guardLevel === "warn" ? (
+                ) : guardLevel === "high" || guardLevel === "warn" || guardLevel === "unverified" ? (
                   <ShieldAlert className="h-3.5 w-3.5" />
                 ) : (
                   <ShieldCheck className="h-3.5 w-3.5" />
@@ -832,7 +839,9 @@ function SwapPanel({
                       ? "High risk"
                       : guardLevel === "warn"
                         ? "Caution"
-                        : "Clear"}
+                        : guardLevel === "unverified"
+                          ? "Unverified"
+                          : "Clear"}
               </span>
             </div>
             {guardLevel === "core" ? (
@@ -843,34 +852,34 @@ function SwapPanel({
               <p className="mt-1 text-[11px] opacity-85">
                 Checking GT Score &amp; Top-5 whale concentration…
               </p>
-            ) : guardAudit ? (
-              <div className="mt-1 space-y-1 text-[11px]">
-                <p>
-                  GT Score:{" "}
-                  <strong className="font-mono-num">
-                    {guardAudit.gtScore != null ? `${Math.round(guardAudit.gtScore)}/100` : "N/A"}
-                  </strong>{" "}
-                  · Top 5 holders:{" "}
-                  <strong className="font-mono-num">
-                    {guardAudit.top5ConcentrationPct.toFixed(1)}%
-                  </strong>
-                </p>
-                {requiresAck && (
-                  <label className="mt-1.5 flex cursor-pointer items-center gap-2 text-[11px] text-white">
-                    <input
-                      type="checkbox"
-                      checked={riskAck}
-                      onChange={(e) => setRiskAck(e.target.checked)}
-                      className="h-4 w-4 accent-[#EF4444]"
-                    />
-                    I understand the CoinGecko risk signals for this token.
-                  </label>
-                )}
-              </div>
+            ) : guardAudit && auditHasData ? (
+              <p className="mt-1 text-[11px]">
+                GT Score:{" "}
+                <strong className="font-mono-num">
+                  {guardAudit.gtScore != null ? `${Math.round(guardAudit.gtScore)}/100` : "N/A"}
+                </strong>{" "}
+                · Top 5 holders:{" "}
+                <strong className="font-mono-num">
+                  {holdersKnown ? `${guardAudit.top5ConcentrationPct.toFixed(1)}%` : "N/A"}
+                </strong>
+              </p>
             ) : (
               <p className="mt-1 text-[11px] opacity-85">
-                Token not indexed yet on CoinGecko — verify mint before signing.
+                No CoinGecko risk data for this token — verify the mint before signing.
               </p>
+            )}
+            {requiresAck && (
+              <label className="mt-1.5 flex cursor-pointer items-center gap-2 text-[11px] text-white">
+                <input
+                  type="checkbox"
+                  checked={riskAck}
+                  onChange={(e) => setRiskAck(e.target.checked)}
+                  className="h-4 w-4 accent-[#EF4444]"
+                />
+                {guardLevel === "unverified"
+                  ? "I understand this token could not be checked."
+                  : "I understand the CoinGecko risk signals for this token."}
+              </label>
             )}
           </div>
         )}
@@ -887,6 +896,7 @@ function SwapPanel({
               quoting ||
               !quote?.transaction ||
               quote.key !== currentKey ||
+              guardLevel === "loading" ||
               (requiresAck && !riskAck)
             }
             onClick={() => void doSwap()}
