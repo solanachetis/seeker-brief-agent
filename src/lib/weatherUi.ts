@@ -151,6 +151,19 @@ export function newsMood(title: string): "sunny" | "cloudy" | "stormy" {
   return "cloudy";
 }
 
+/** "just now", "12m ago", "2h ago", "3d ago"; "" for a bad or future date. */
+export function timeAgo(iso: string, now: number = Date.now()): string {
+  const t = Date.parse(iso);
+  if (!Number.isFinite(t)) return "";
+  const min = Math.floor((now - t) / 60_000);
+  if (min < 0) return "";
+  if (min < 1) return "just now";
+  if (min < 60) return `${min}m ago`;
+  const h = Math.floor(min / 60);
+  if (h < 24) return `${h}h ago`;
+  return `${Math.floor(h / 24)}d ago`;
+}
+
 /** Day change in dollars with cents: "-$0.04", "+$135.99", "+$1.25K", "$0.00". */
 export function fmtDayChange(deltaUsd: number): string {
   if (!Number.isFinite(deltaUsd) || Math.abs(deltaUsd) < 0.005) return "$0.00";

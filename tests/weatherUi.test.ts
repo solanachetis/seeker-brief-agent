@@ -8,6 +8,7 @@ import {
   fmtPriceShort,
   moodFor,
   newsMood,
+  timeAgo,
   range24hFor,
   solanaTemperatures,
   walletDayChange,
@@ -29,6 +30,16 @@ describe("Weather moods", () => {
     assert.equal(newsMood("Bitcoin Short-Term Holders Continue Selling at a Loss"), "stormy");
     assert.equal(newsMood("Protocol hacked for $12M"), "stormy");
     assert.equal(newsMood("Goldman Sachs sees S&P 500 earnings below consensus"), "cloudy");
+  });
+
+  it("says how old a news item is", () => {
+    const now = Date.parse("2026-12-07T12:00:00Z");
+    assert.equal(timeAgo("2026-12-07T11:59:40Z", now), "just now");
+    assert.equal(timeAgo("2026-12-07T11:48:00Z", now), "12m ago");
+    assert.equal(timeAgo("2026-12-07T10:00:00Z", now), "2h ago");
+    assert.equal(timeAgo("2026-12-04T11:00:00Z", now), "3d ago");
+    assert.equal(timeAgo("not a date", now), "");
+    assert.equal(timeAgo("2026-12-07T13:00:00Z", now), "");
   });
 });
 

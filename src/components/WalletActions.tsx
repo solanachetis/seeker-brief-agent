@@ -24,6 +24,7 @@ import type { WalletHolding } from "@/lib/coingecko";
 import type { TokenAuditResult } from "@/lib/tokenAudit";
 import { BASE58_ADDRESS_RE, QrScannerModal, type ScannedQr } from "./QrScannerModal";
 import { TokenAuditDrawer } from "./TokenAuditDrawer";
+import { WalletHero, type HeroWeather } from "./WeatherWidgets";
 import { haptic } from "@/lib/haptics";
 import { computeSwapGuard } from "@/lib/swapGuard";
 import { CORE_VERIFIED_MINTS } from "@/lib/coreAssets";
@@ -955,12 +956,20 @@ export function WalletActions({
   connecting,
   onActivity,
   showApi = false,
+  weather = null,
+  demoTotalUsd = null,
+  onOpenNews,
 }: {
   holdings: WalletHolding[] | null;
   onConnect: () => void;
   connecting: boolean;
   onActivity: () => void;
   showApi?: boolean;
+  /** Sky, day change and SOL high/low shown in the centered hero. */
+  weather?: HeroWeather | null;
+  /** Value of the sample wallet shown before the user connects. */
+  demoTotalUsd?: number | null;
+  onOpenNews?: () => void;
 }) {
   const { connection } = useConnection();
   const { publicKey, connected } = useWallet();
@@ -1074,20 +1083,20 @@ export function WalletActions({
 
   if (!connected || !publicKey) {
     return (
-      <section className="mb-4 overflow-hidden rounded-[24px] border border-white/20 bg-slate-950/35 p-4 backdrop-blur-md">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <p className="text-xs font-medium text-white/80">
-              My Seeker Wallet
-            </p>
-            <p className="mt-1 text-sm text-white">
-              Connect to send, receive, or swap tokens safely.
-            </p>
-          </div>
+      <section className="mb-5">
+        <WalletHero
+          eyebrow="Sample wallet"
+          balance={demoTotalUsd != null ? fmtUsd(demoTotalUsd) : "…"}
+          weather={weather}
+          demo
+          onOpenNews={onOpenNews}
+        />
+        <div className="mt-4 flex flex-col items-center gap-2">
           <button type="button" className={btnPrimary} onClick={onConnect} disabled={connecting}>
             {connecting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wallet className="h-4 w-4" />}
-            Connect
+            Connect my Seeker wallet
           </button>
+          <p className="text-xs text-white/75">To send, receive or swap your own tokens safely.</p>
         </div>
       </section>
     );
@@ -1126,43 +1135,45 @@ export function WalletActions({
     : null;
 
   return (
-    <section className="mb-4 rounded-[24px] border border-white/20 bg-slate-950/35 p-4 backdrop-blur-md">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-xs font-medium text-white/85">
-            My wallet · {address.slice(0, 4)}…{address.slice(-4)}
-          </p>
-          <p className="mt-1 text-[34px] font-semibold tracking-tight leading-tight text-white">
-            {totalUsd != null
-              ? fmtUsd(totalUsd)
-              : sol
-                ? `${formatAmount(sol.uiAmount)} SOL`
-                : loading
-                  ? "…"
-                  : "—"}
-          </p>
-          <p className="text-xs font-medium text-white/85">
+    <section className="mb-5">
+      <WalletHero
+        eyebrow={`My wallet · ${address.slice(0, 4)}…${address.slice(-4)}`}
+        balance={
+          totalUsd != null
+            ? fmtUsd(totalUsd)
+            : sol
+              ? `${formatAmount(sol.uiAmount)} SOL`
+              : loading
+                ? "…"
+                : "—"
+        }
+        detail={
+          <>
             {sol && totalUsd != null ? `${formatAmount(sol.uiAmount)} SOL · ` : ""}
             {tokens ? `${pricedCount} asset${pricedCount > 1 ? "s" : ""}` : ""}
-            {otherCount > 0 && (
-              <span className="text-white/60">
-                {` · +${otherCount} unpriced`}
-              </span>
-            )}
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => void refresh()}
-          aria-label="Refresh balances"
-          className="-mr-2 -mt-2 flex h-11 w-11 items-center justify-center rounded-full text-white/75 hover:text-white"
-          disabled={loading}
-        >
-          <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
-        </button>
-      </div>
+            {otherCount > 0 && ` · +${otherCount} unpriced`}
+          </>
+        }
+        weather={weather}
+        onOpenNews={onOpenNews}
+        corner={
+          <button
+            type="button"
+            onClick={() => {
+              // Balances from the chain, and prices + weather from CoinGecko.
+              void refresh();
+              onActivity();
+            }}
+            aria-label="Refresh wallet and weather"
+            className="flex h-11 w-11 items-center justify-center rounded-full text-white/75 hover:text-white"
+            disabled={loading}
+          >
+            <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
+          </button>
+        }
+      />
 
-      <div className="mt-4 grid grid-cols-4 gap-2">
+      <div className="mt-5 grid grid-cols-4 gap-2">
         {(
           [
             { key: "send", label: "Send", Icon: Send, needsTokens: true },

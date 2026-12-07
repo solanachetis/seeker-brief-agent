@@ -54,6 +54,102 @@ const eyebrow = "text-[10px] font-semibold uppercase tracking-[0.12em] text-whit
 
 /* ---------------- Wallet tab ---------------- */
 
+/** Weather shown in the wallet hero ("Sunny +$64.20 (+4.5%)", "SOL $148.40 · H: $151 L: $141"). */
+export interface HeroWeather {
+  skyLabel: string;
+  SkyIcon: LucideIcon;
+  dayDeltaUsd: number | null;
+  dayPct: number | null;
+  solPrice: number;
+  solLow: number | null;
+  solHigh: number | null;
+  alerts: number;
+  hasSgt: boolean;
+}
+
+/** One centered block like the weather app's home: place, big number, sky, high/low. */
+export function WalletHero({
+  eyebrow,
+  balance,
+  detail,
+  weather,
+  demo = false,
+  corner,
+  onOpenNews,
+}: {
+  eyebrow: string;
+  balance: string;
+  detail?: React.ReactNode;
+  weather: HeroWeather | null;
+  demo?: boolean;
+  corner?: React.ReactNode;
+  onOpenNews?: () => void;
+}) {
+  const up = (weather?.dayDeltaUsd ?? 0) >= 0;
+  return (
+    <div className="relative px-2 pb-1 pt-1 text-center">
+      {corner && <div className="absolute -right-1 -top-1">{corner}</div>}
+      <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/85">
+        {eyebrow}
+        {weather ? ` · ${weather.skyLabel}` : ""}
+      </p>
+      {demo && (
+        <span className="mt-1.5 inline-block rounded-full border border-[#FFE27A]/50 bg-[#FFE27A]/15 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#FFE27A]">
+          Demo preview
+        </span>
+      )}
+      <p className="mt-1 font-mono-num text-[48px] font-light leading-[1.05] tracking-tight text-white">
+        {balance}
+      </p>
+      {weather && (
+        <p
+          className={`mt-1.5 inline-flex items-center gap-1.5 text-[15px] font-semibold ${
+            up ? "text-[#FFE27A]" : "text-[#FCA5A5]"
+          }`}
+        >
+          <weather.SkyIcon className="h-4 w-4" />
+          {weather.skyLabel}
+          {weather.dayDeltaUsd !== null && (
+            <span className="font-mono-num">
+              {" "}
+              {fmtDayChange(weather.dayDeltaUsd)}
+              {weather.dayPct !== null ? ` (${fmtPct(weather.dayPct, Math.abs(weather.dayPct) < 0.1 ? 2 : 1)})` : ""}
+            </span>
+          )}
+        </p>
+      )}
+      {weather && weather.solPrice > 0 && (
+        <p className="mt-0.5 font-mono-num text-xs text-white/80">
+          SOL ${weather.solPrice.toFixed(2)}
+          {weather.solHigh !== null && weather.solLow !== null
+            ? ` · H: ${fmtPriceShort(weather.solHigh)} L: ${fmtPriceShort(weather.solLow)}`
+            : ""}
+        </p>
+      )}
+      {detail && <p className="mt-1 font-mono-num text-[11px] text-white/65">{detail}</p>}
+      {weather && (weather.hasSgt || weather.alerts > 0) && (
+        <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
+          {weather.hasSgt && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-medium text-white">
+              <ShieldCheck className="h-3 w-3 text-[#FFE27A]" />
+              Seeker ✓
+            </span>
+          )}
+          {weather.alerts > 0 && onOpenNews && (
+            <button
+              type="button"
+              onClick={onOpenNews}
+              className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#1B2240]"
+            >
+              Read {weather.alerts} {weather.alerts === 1 ? "alert" : "alerts"}
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function MiniCurve({ points }: { points: number[] }) {
   if (points.length < 2) {
     return <div className="mt-3 h-[44px] rounded-lg bg-white/5" />;

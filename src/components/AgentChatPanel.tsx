@@ -2,12 +2,10 @@
 
 import React, { useState } from "react";
 import {
-  CloudLightning,
   CloudSun,
   Cpu,
-  Flame,
   Loader2,
-  MessageSquare,
+  Repeat,
   Send,
   ShieldCheck,
   Sun,
@@ -29,11 +27,12 @@ interface AgentChatPanelProps {
   showApi: boolean;
 }
 
-const QUICK_PROMPTS: Array<{ q: string; Icon: typeof Sun }> = [
-  { q: "Are my tokens safe today?", Icon: ShieldCheck },
-  { q: "Which token is the riskiest?", Icon: CloudLightning },
-  { q: "Why is Solana moving today?", Icon: Sun },
-  { q: "What's trending on Solana right now?", Icon: Flame },
+// Short label on the button, full question sent to the assistant.
+const QUICK_PROMPTS: Array<{ label: string; q: string; Icon: typeof Sun }> = [
+  { label: "Sum up my day", q: "Sum up my wallet's day: what moved, and is it safe?", Icon: CloudSun },
+  { label: "Check a token", q: "Deep dive on my biggest token: is it safe?", Icon: ShieldCheck },
+  { label: "Good time to swap?", q: "What are the risks before I swap today?", Icon: Repeat },
+  { label: "Explain SOL", q: "Why is Solana moving today? Explain the SOL news.", Icon: Sun },
 ];
 
 export function AgentChatPanel({ snapshot, showApi }: AgentChatPanelProps) {
@@ -91,37 +90,27 @@ export function AgentChatPanel({ snapshot, showApi }: AgentChatPanelProps) {
   }
 
   return (
-    <section className="overflow-hidden rounded-[24px] border border-white/10 bg-slate-950/35 backdrop-blur-md">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/15 px-4 py-3">
-        <div className="flex items-center gap-2 text-xs font-semibold text-white">
-          <MessageSquare className="h-4 w-4 text-[#FFE27A]" />
-          Seeker Assistant
-        </div>
-        <span className="text-[11px] text-white/80">
-          Ask anything about your wallet or a Solana token
-        </span>
-      </div>
-
-      <div className="p-4">
+    <section>
+      <div>
         {/* Quick Prompt Chips */}
         <div className="grid grid-cols-2 gap-2">
-          {QUICK_PROMPTS.map(({ q, Icon }) => (
+          {QUICK_PROMPTS.map(({ label, q, Icon }) => (
             <button
-              key={q}
+              key={label}
               type="button"
               disabled={loading}
               onClick={() => void sendQuestion(q)}
               className="flex min-h-[52px] items-center gap-2 rounded-2xl border border-white/15 bg-white/[0.07] px-3 py-2 text-left text-xs font-medium leading-snug text-white transition hover:border-[#FFE27A]/60 active:bg-white/15 disabled:opacity-50"
             >
               <Icon className="h-4 w-4 shrink-0 text-[#FFE27A]" />
-              <span>{q}</span>
+              <span>{label}</span>
             </button>
           ))}
         </div>
 
         {/* Conversation History */}
         {messages.length > 0 && (
-          <div className="mt-4 space-y-3 border-t border-white/10 pt-4">
+          <div className="mt-4 space-y-3">
             {messages.map((m, idx) => (
               <div
                 key={idx}
@@ -173,14 +162,14 @@ export function AgentChatPanel({ snapshot, showApi }: AgentChatPanelProps) {
             e.preventDefault();
             void sendQuestion();
           }}
-          className="mt-4 flex gap-2"
+          className="sticky bottom-[66px] z-30 mt-4 flex gap-2 rounded-full border border-white/20 bg-slate-950/60 p-1.5 backdrop-blur-xl"
         >
           <input
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Ask anything about your wallet or a token…"
-            className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-white/20 bg-slate-950/40 px-3 py-2 text-sm text-white placeholder-white/60 focus:border-white/60 focus:outline-none"
+            placeholder="Ask about your wallet or a token…"
+            className="min-h-[44px] min-w-0 flex-1 rounded-full bg-transparent px-3 py-2 text-sm text-white placeholder-white/60 focus:outline-none"
           />
           <button
             type="submit"
