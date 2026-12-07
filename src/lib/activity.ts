@@ -1,0 +1,161 @@
+/**
+ * Turns a parsed Solana transaction into one plain line of "Recent activity":
+ * "Swap SOL → USDC", "Received from 4k9P…9xQr", "Sent to …".
+ * Works only from balance changes, so it never needs to know the program used.
+ */
+
+export const WSOL_MINT = "So11111111111111111111111111111111111111112";
+
+export interface TokenBalanceLite {
+  accountIndex: number;
+  mint: string;
+  owner?: string;
+  uiAmount: number | null;
+}
+
+/** The few fields of a parsed transaction this module reads. */
+export interface ActivityTx {
+  signature: string;
+  blockTime: number | null;
+  failed: boolean;
+  accountKeys: string[];
+  preBalances: number[];
+  postBalances: number[];
+  fee: number;
+  preTokenBalances: TokenBalanceLite[];
+  postTokenBalances: TokenBalanceLite[];
+}
+
+export interface ActivityItem {
+  signature: string;
+  kind: "swap" | "received" | "sent" | "other";
+  title: string;
+  /** "+0.5 SOL", "-25 USDC", "" when nothing moved but the fee. */
+  amount: string;
+  positive: boolean;
+  failed: boolean;
+  blockTime: number | null;
+}
+
+const LAMPORTS = 1_000_000_000;
+const DUST = 1e-9;
+
+function short(addr: string): string {
+  return `${addr.slice(0, 4)}…${addr.slice(-4)}`;
+}
+
+/** 0.5 → "0.5", 1234.5 → "1,234.5", 0.000123 → "0.000123". */
+export function fmtActivityAmount(v: number): string {
+  const a = Math.abs(v);
+  if (a >= 1000) return a.toLocaleString("en-US", { maximumFractionDigits: 0 });
+  if (a >= 1) return a.toLocaleString("en-US", { maximumFractionDigits: 2 });
+  return a.toLocaleString("en-US", { maximumSignificantDigits: 3 });
+}
+
+function tokenDeltas(tx: ActivityTx, owner: string): Map<string, number> {
+  const out = new Map<string, number>();
+  const add = (list: TokenBalanceLite[], sign: number) => {
+    for (const b of list) {
+      if (b.owner !== owner) continue;
+      out.set(b.mint, (out.get(b.mint) ?? 0) + sign * (b.uiAmount ?? 0));
+    }
+  };
+  add(tx.postTokenBalances, 1);
+  add(tx.preTokenBalances, -1);
+  return out;
+}
+
+/** Biggest opposite move of the same asset by someone else: the other side. */
+function counterparty(tx: ActivityTx, owner: string, mint: string, ownerGot: boolean): string | null {
+  let best: { who: string; d: number } | null = null;
+  if (mint === WSOL_MINT) {
+    tx.accountKeys.forEach((k, i) => {
+      if (k === owner) return;
+      const d = ((tx.postBalances[i] ?? 0) - (tx.preBalances[i] ?? 0)) / LAMPORTS;
+      const moved = ownerGot ? -d : d;
+      if (moved > DUST && (!best || moved > best.d)) best = { who: k, d: moved };
+    });
+  } else {
+    const others = new Map<string, number>();
+    for (const b of tx.postTokenBalances) {
+      if (b.mint !== mint || !b.owner || b.owner === owner) continue;
+      others.set(b.owner, (others.get(b.owner) ?? 0) + (b.uiAmount ?? 0));
+    }
+    for (const b of tx.preTokenBalances) {
+      if (b.mint !== mint || !b.owner || b.owner === owner) continue;
+      others.set(b.owner, (others.get(b.owner) ?? 0) - (b.uiAmount ?? 0));
+    }
+    for (const [who, d] of others) {
+      const moved = ownerGot ? -d : d;
+      if (moved > DUST && (!best || moved > best.d)) best = { who, d: moved };
+    }
+  }
+  return best ? (best as { who: string }).who : null;
+}
+
+export function describeActivity(
+  tx: ActivityTx,
+  owner: string,
+  symbolOf: (mint: string) => string
+): ActivityItem {
+  const base = { signature: tx.signature, failed: tx.failed, blockTime: tx.blockTime };
+  const idx = tx.accountKeys.indexOf(owner);
+  const deltas = tokenDeltas(tx, owner);
+
+  if (idx >= 0) {
+    // The network fee is not a transfer: add it back when the owner paid it.
+    const feeBack = idx === 0 ? tx.fee : 0;
+    const sol = ((tx.postBalances[idx] ?? 0) - (tx.preBalances[idx] ?? 0) + feeBack) / LAMPORTS;
+    // Wrapped SOL and native SOL are the same asset for the user.
+    deltas.set(WSOL_MINT, (deltas.get(WSOL_MINT) ?? 0) + sol);
+  }
+
+  // Ignore rent-sized SOL moves (opening/closing token accounts) when a token moved.
+  const tokenMoved = [...deltas].some(([m, d]) => m !== WSOL_MINT && Math.abs(d) > DUST);
+  const moves = [...deltas]
+    .filter(([m, d]) => Math.abs(d) > (m === WSOL_MINT && tokenMoved ? 0.0025 : DUST))
+    .map(([mint, d]) => ({ mint, d }));
+  const ins = moves.filter((m) => m.d > 0).sort((a, b) => b.d - a.d);
+  const outs = moves.filter((m) => m.d < 0).sort((a, b) => a.d - b.d);
+
+  if (!tx.failed && ins.length > 0 && outs.length > 0) {
+    const i = ins[0];
+    const o = outs[0];
+    return {
+      ...base,
+      kind: "swap",
+      title: `Swap ${symbolOf(o.mint)} → ${symbolOf(i.mint)}`,
+      amount: `+${fmtActivityAmount(i.d)} ${symbolOf(i.mint)}`,
+      positive: true,
+    };
+  }
+  if (!tx.failed && ins.length > 0) {
+    const i = ins[0];
+    const from = counterparty(tx, owner, i.mint, true);
+    return {
+      ...base,
+      kind: "received",
+      title: from ? `Received from ${short(from)}` : `Received ${symbolOf(i.mint)}`,
+      amount: `+${fmtActivityAmount(i.d)} ${symbolOf(i.mint)}`,
+      positive: true,
+    };
+  }
+  if (!tx.failed && outs.length > 0) {
+    const o = outs[0];
+    const to = counterparty(tx, owner, o.mint, false);
+    return {
+      ...base,
+      kind: "sent",
+      title: to ? `Sent to ${short(to)}` : `Sent ${symbolOf(o.mint)}`,
+      amount: `-${fmtActivityAmount(o.d)} ${symbolOf(o.mint)}`,
+      positive: false,
+    };
+  }
+  return {
+    ...base,
+    kind: "other",
+    title: tx.failed ? "Transaction failed" : "App interaction",
+    amount: "",
+    positive: false,
+  };
+}

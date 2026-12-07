@@ -75,6 +75,8 @@ export function WalletHero({
   weather,
   demo = false,
   corner,
+  chip,
+  masked = false,
   onOpenNews,
 }: {
   eyebrow: string;
@@ -83,12 +85,17 @@ export function WalletHero({
   weather: HeroWeather | null;
   demo?: boolean;
   corner?: React.ReactNode;
+  /** Small pill above the eyebrow (wallet name + copy). */
+  chip?: React.ReactNode;
+  /** Hide every dollar amount (balance and day change). */
+  masked?: boolean;
   onOpenNews?: () => void;
 }) {
   const up = (weather?.dayDeltaUsd ?? 0) >= 0;
   return (
     <div className="relative px-2 pb-1 pt-1 text-center">
       {corner && <div className="absolute -right-1 -top-1">{corner}</div>}
+      {chip && <div className="mb-2 flex justify-center px-20">{chip}</div>}
       <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/85">
         {eyebrow}
         {weather ? ` · ${weather.skyLabel}` : ""}
@@ -99,7 +106,7 @@ export function WalletHero({
         </span>
       )}
       <p className="mt-1 font-mono-num text-[48px] font-light leading-[1.05] tracking-tight text-white">
-        {balance}
+        {masked ? "••••••" : balance}
       </p>
       {weather && (
         <p
@@ -109,7 +116,7 @@ export function WalletHero({
         >
           <weather.SkyIcon className="h-4 w-4" />
           {weather.skyLabel}
-          {weather.dayDeltaUsd !== null && (
+          {weather.dayDeltaUsd !== null && !masked && (
             <span className="font-mono-num">
               {" "}
               {fmtDayChange(weather.dayDeltaUsd)}

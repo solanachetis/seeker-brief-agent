@@ -1,0 +1,96 @@
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import { describeActivity, WSOL_MINT, type ActivityTx } from "@/lib/activity";
+import { auditSky } from "@/lib/weatherUi";
+
+const ME = "MeWa11et1111111111111111111111111111111111";
+const BOB = "4k9PbobXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX9xQr";
+const USDC = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
+const sym = (m: string) => (m === WSOL_MINT ? "SOL" : m === USDC ? "USDC" : "???");
+
+function tx(p: Partial<ActivityTx>): ActivityTx {
+  return {
+    signature: "sig",
+    blockTime: 1_700_000_000,
+    failed: false,
+    accountKeys: [ME, BOB],
+    preBalances: [0, 0],
+    postBalances: [0, 0],
+    fee: 5000,
+    preTokenBalances: [],
+    postTokenBalances: [],
+    ...p,
+  };
+}
+
+describe("Recent activity", () => {
+  it("reads a SOL payment received, with the sender", () => {
+    const a = describeActivity(
+      tx({ accountKeys: [BOB, ME], preBalances: [2e9, 1e9], postBalances: [1.5e9 - 5000, 1.5e9] }),
+      ME,
+      sym
+    );
+    assert.equal(a.kind, "received");
+    assert.equal(a.title, "Received from 4k9P…9xQr");
+    assert.equal(a.amount, "+0.5 SOL");
+  });
+
+  it("reads a token sent, without counting the fee", () => {
+    const a = describeActivity(
+      tx({
+        preBalances: [1e9, 0],
+        postBalances: [1e9 - 5000, 0],
+        preTokenBalances: [
+          { accountIndex: 2, mint: USDC, owner: ME, uiAmount: 100 },
+          { accountIndex: 3, mint: USDC, owner: BOB, uiAmount: 0 },
+        ],
+        postTokenBalances: [
+          { accountIndex: 2, mint: USDC, owner: ME, uiAmount: 75 },
+          { accountIndex: 3, mint: USDC, owner: BOB, uiAmount: 25 },
+        ],
+      }),
+      ME,
+      sym
+    );
+    assert.equal(a.kind, "sent");
+    assert.equal(a.title, "Sent to 4k9P…9xQr");
+    assert.equal(a.amount, "-25 USDC");
+  });
+
+  it("reads a swap SOL → USDC", () => {
+    const a = describeActivity(
+      tx({
+        preBalances: [2e9, 0],
+        postBalances: [1e9 - 5000, 0],
+        preTokenBalances: [],
+        postTokenBalances: [{ accountIndex: 2, mint: USDC, owner: ME, uiAmount: 74.2 }],
+      }),
+      ME,
+      sym
+    );
+    assert.equal(a.kind, "swap");
+    assert.equal(a.title, "Swap SOL → USDC");
+    assert.equal(a.amount, "+74.2 USDC");
+  });
+
+  it("calls a fee-only or failed transaction what it is", () => {
+    const fee = tx({ preBalances: [1e9, 0], postBalances: [1e9 - 5000, 0] });
+    assert.equal(describeActivity(fee, ME, sym).title, "App interaction");
+    assert.equal(describeActivity({ ...fee, failed: true }, ME, sym).title, "Transaction failed");
+  });
+});
+
+describe("Audit sky", () => {
+  const base = { gtScore: 90, liquidityUsd: 42_800_000, coreAsset: false };
+  it("gives clear sky to a healthy token", () => {
+    assert.equal(auditSky({ ...base, concentrationVerdict: "healthy" }).tone, "clear");
+  });
+  it("warns about whales or thin liquidity", () => {
+    assert.equal(auditSky({ ...base, concentrationVerdict: "high-whale-risk" }).tone, "storm");
+    assert.equal(auditSky({ ...base, liquidityUsd: 2_000, concentrationVerdict: "healthy" }).tone, "storm");
+  });
+  it("shows clouds for moderate concentration or a low score", () => {
+    assert.equal(auditSky({ ...base, concentrationVerdict: "moderate" }).tone, "clouds");
+    assert.equal(auditSky({ ...base, gtScore: 30, concentrationVerdict: "healthy" }).tone, "clouds");
+  });
+});

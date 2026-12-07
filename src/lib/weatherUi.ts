@@ -151,6 +151,37 @@ export function newsMood(title: string): "sunny" | "cloudy" | "stormy" {
   return "cloudy";
 }
 
+/** One-line forecast for a token audit sheet: clear sky, clouds or storm. */
+export function auditSky(a: {
+  concentrationVerdict: "healthy" | "moderate" | "high-whale-risk" | "core-liquidity";
+  gtScore: number | null;
+  liquidityUsd: number | null;
+  coreAsset: boolean;
+}): { tone: "clear" | "clouds" | "storm"; title: string; body: string } {
+  const thin = !a.coreAsset && a.liquidityUsd !== null && a.liquidityUsd < 10_000;
+  if (a.concentrationVerdict === "high-whale-risk" || thin) {
+    return {
+      tone: "storm",
+      title: "Storm watch",
+      body: thin
+        ? "Very thin liquidity: a swap could move the price a lot. Swap Guard will warn you first."
+        : "A few wallets hold most of the supply. Swap Guard will warn you before any swap.",
+    };
+  }
+  if (a.concentrationVerdict === "moderate" || (a.gtScore !== null && a.gtScore < 50)) {
+    return {
+      tone: "clouds",
+      title: "Clouds ahead",
+      body: "Some holder concentration or a low trust score. Check the details below before swapping.",
+    };
+  }
+  return {
+    tone: "clear",
+    title: "Clear sky",
+    body: "Deep liquidity and healthy distribution. No red flag for a standard swap.",
+  };
+}
+
 /** "just now", "12m ago", "2h ago", "3d ago"; "" for a bad or future date. */
 export function timeAgo(iso: string, now: number = Date.now()): string {
   const t = Date.parse(iso);

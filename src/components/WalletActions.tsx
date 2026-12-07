@@ -11,12 +11,15 @@ import {
   Check,
   Copy,
   ExternalLink,
+  Eye,
+  EyeOff,
   Loader2,
   QrCode,
   RefreshCw,
   Send,
   ShieldAlert,
   ShieldCheck,
+  Sun,
   Wallet,
   X,
 } from "lucide-react";
@@ -500,12 +503,15 @@ interface SwapQuote {
 function SwapPanel({
   tokens,
   initialOutputMint,
+  initialInputMint,
   onClose,
   onDone,
 }: {
   tokens: WalletToken[];
   /** Pre-selected output token (e.g. a mint scanned from a QR code). */
   initialOutputMint?: string;
+  /** Pre-selected token to swap from (a token you hold, opened from its audit sheet). */
+  initialInputMint?: string;
   onClose: () => void;
   onDone: () => void;
 }) {
@@ -514,12 +520,19 @@ function SwapPanel({
   const initialIsPopular =
     initialOutputMint != null && POPULAR_TOKENS.some((p) => p.mint === initialOutputMint);
   const [fromMint, setFromMint] = useState(() => {
+    if (initialInputMint && tokens.some((t) => t.mint === initialInputMint)) return initialInputMint;
     const first = tokens[0]?.mint ?? SOL_MINT;
     // Never start with the scanned token on both sides.
     return first === initialOutputMint ? (tokens[1]?.mint ?? first) : first;
   });
   const [toMint, setToMint] = useState(
-    initialOutputMint ? (initialIsPopular ? initialOutputMint : "custom") : POPULAR_TOKENS[1].mint
+    initialOutputMint
+      ? initialIsPopular
+        ? initialOutputMint
+        : "custom"
+      : initialInputMint && initialInputMint !== SOL_MINT
+        ? SOL_MINT
+        : POPULAR_TOKENS[1].mint
   );
   const [customTo, setCustomTo] = useState(
     initialOutputMint && !initialIsPopular ? initialOutputMint : ""
@@ -959,6 +972,8 @@ export function WalletActions({
   weather = null,
   demoTotalUsd = null,
   onOpenNews,
+  domain = null,
+  swapRequest = null,
 }: {
   holdings: WalletHolding[] | null;
   onConnect: () => void;
@@ -970,6 +985,10 @@ export function WalletActions({
   /** Value of the sample wallet shown before the user connects. */
   demoTotalUsd?: number | null;
   onOpenNews?: () => void;
+  /** .skr name of the connected wallet, shown in the address pill. */
+  domain?: string | null;
+  /** "Swap this token" from an audit sheet: opens Swap from that mint. */
+  swapRequest?: { mint: string; n: number } | null;
 }) {
   const { connection } = useConnection();
   const { publicKey, connected } = useWallet();
@@ -982,6 +1001,27 @@ export function WalletActions({
     amount?: string;
   } | null>(null);
   const [prefillSwapMint, setPrefillSwapMint] = useState<string | null>(null);
+  const [swapFromMint, setSwapFromMint] = useState<string | null>(null);
+  const [addrCopied, setAddrCopied] = useState(false);
+  // Hidden balance is remembered on this phone only.
+  const [hideBalance, setHideBalance] = useState(false);
+  useEffect(() => {
+    try {
+      setHideBalance(localStorage.getItem("sw.hideBalance") === "1");
+    } catch {
+      /* private mode: keep it visible */
+    }
+  }, []);
+  const toggleHide = useCallback(() => {
+    setHideBalance((v) => {
+      try {
+        localStorage.setItem("sw.hideBalance", v ? "0" : "1");
+      } catch {
+        /* ignore */
+      }
+      return !v;
+    });
+  }, []);
   // Token mint opened from a QR scan, with its live CoinGecko audit.
   const [scannedMint, setScannedMint] = useState<string | null>(null);
   const [scanAudit, setScanAudit] = useState<TokenAuditResult | null>(null);
@@ -1076,6 +1116,15 @@ export function WalletActions({
     else setTokens(null);
   }, [connected, publicKey, refresh]);
 
+  useEffect(() => {
+    if (!swapRequest || !tokens) return;
+    setPrefillSwapMint(null);
+    setSwapFromMint(swapRequest.mint);
+    setPanel("swap");
+    // Only a new request (new n) should reopen the sheet.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [swapRequest?.n, Boolean(tokens)]);
+
   const handleDone = useCallback(() => {
     void refresh();
     onActivity();
@@ -1114,6 +1163,7 @@ export function WalletActions({
     ? tokens.filter((t, i) => i === 0 || (usdOf(t) ?? 0) >= 0.01).length
     : 0;
   const otherCount = tokens ? tokens.length - pricedCount : 0;
+  const isEmpty = Boolean(tokens && tokens.every((t) => t.amountRaw === BigInt(0)));
 
   // The audit drawer is built around a wallet holding: describe the scanned token
   // with what we know (your balance if you hold it, otherwise zero).
@@ -1137,7 +1187,29 @@ export function WalletActions({
   return (
     <section className="mb-5">
       <WalletHero
-        eyebrow={`My wallet · ${address.slice(0, 4)}…${address.slice(-4)}`}
+        eyebrow="My wallet"
+        masked={hideBalance}
+        chip={
+          <button
+            type="button"
+            onClick={() => {
+              void navigator.clipboard.writeText(address).then(() => {
+                haptic("scan");
+                setAddrCopied(true);
+                setTimeout(() => setAddrCopied(false), 1500);
+              });
+            }}
+            aria-label="Copy wallet address"
+            className="inline-flex min-h-[32px] max-w-full items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 text-[11px] font-medium text-white"
+          >
+            {addrCopied ? <Check className="h-3 w-3 text-[#FFE27A]" /> : <Copy className="h-3 w-3" />}
+            <span className="truncate">
+              {addrCopied
+                ? "Address copied"
+                : `${domain ? `${domain} · ` : ""}${address.slice(0, 4)}…${address.slice(-4)}`}
+            </span>
+          </button>
+        }
         balance={
           totalUsd != null
             ? fmtUsd(totalUsd)
@@ -1149,7 +1221,11 @@ export function WalletActions({
         }
         detail={
           <>
-            {sol && totalUsd != null ? `${formatAmount(sol.uiAmount)} SOL · ` : ""}
+            {hideBalance
+              ? "Balance hidden · "
+              : sol && totalUsd != null
+                ? `${formatAmount(sol.uiAmount)} SOL · `
+                : ""}
             {tokens ? `${pricedCount} asset${pricedCount > 1 ? "s" : ""}` : ""}
             {otherCount > 0 && ` · +${otherCount} unpriced`}
           </>
@@ -1157,6 +1233,15 @@ export function WalletActions({
         weather={weather}
         onOpenNews={onOpenNews}
         corner={
+          <div className="flex items-center">
+          <button
+            type="button"
+            onClick={toggleHide}
+            aria-label={hideBalance ? "Show balance" : "Hide balance"}
+            className="flex h-11 w-11 items-center justify-center rounded-full text-white/75 hover:text-white"
+          >
+            {hideBalance ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+          </button>
           <button
             type="button"
             onClick={() => {
@@ -1170,6 +1255,7 @@ export function WalletActions({
           >
             <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
           </button>
+          </div>
         }
       />
 
@@ -1185,15 +1271,22 @@ export function WalletActions({
           <button
             key={key}
             type="button"
-            disabled={needsTokens && !tokens}
+            disabled={
+              (needsTokens && !tokens) || (isEmpty && (key === "send" || key === "swap"))
+            }
             onClick={() => {
               setPrefillSend(null);
               setPrefillSwapMint(null);
+              setSwapFromMint(null);
               setPanel(key);
             }}
             className="flex flex-col items-center gap-1.5 text-xs font-medium text-white disabled:opacity-50"
           >
-            <span className="flex h-[54px] w-[54px] items-center justify-center rounded-full bg-white text-[#1B2240] shadow-md transition active:scale-95">
+            <span
+              className={`flex h-[54px] w-[54px] items-center justify-center rounded-full text-[#1B2240] shadow-md transition active:scale-95 ${
+                isEmpty && key === "receive" ? "bg-[#FFE27A]" : "bg-white"
+              }`}
+            >
               <Icon className="h-5 w-5" />
             </span>
             {label}
@@ -1201,6 +1294,26 @@ export function WalletActions({
         ))}
       </div>
       {error && <p className="mt-2 font-mono-num text-xs text-[#F87171]">{error}</p>}
+
+      {isEmpty && (
+        <div className="mt-5 flex flex-col items-center rounded-[24px] border border-white/15 bg-slate-950/35 px-5 py-7 text-center backdrop-blur-md">
+          <span className="flex h-14 w-14 items-center justify-center rounded-full bg-white/10">
+            <Sun className="h-6 w-6 text-[#FFE27A]" />
+          </span>
+          <p className="mt-3 text-lg font-semibold text-white">Your sky is ready</p>
+          <p className="mt-1.5 max-w-[280px] text-sm leading-relaxed text-white/80">
+            Receive your first SOL on your Solana Seeker to see your weather live and swap safely.
+          </p>
+          <button
+            type="button"
+            className={`${btnPrimary} mt-5 w-full`}
+            onClick={() => setPanel("receive")}
+          >
+            <ArrowDownToLine className="h-4 w-4" />
+            Receive SOL
+          </button>
+        </div>
+      )}
 
       {panel === "receive" && <ReceivePanel address={address} onClose={() => setPanel(null)} />}
       {panel === "scan" && tokens && (
@@ -1242,8 +1355,10 @@ export function WalletActions({
         <SwapPanel
           tokens={tokens}
           initialOutputMint={prefillSwapMint ?? undefined}
+          initialInputMint={swapFromMint ?? undefined}
           onClose={() => {
             setPrefillSwapMint(null);
+            setSwapFromMint(null);
             setPanel(null);
           }}
           onDone={handleDone}

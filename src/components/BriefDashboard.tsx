@@ -15,6 +15,7 @@ import {
   Loader2,
   LogOut,
   Radar,
+  RefreshCw,
   Search,
   ShieldAlert,
   Sparkles,
@@ -29,6 +30,9 @@ import type { TokenAuditResult } from "@/lib/tokenAudit";
 import { TokenAuditDrawer } from "./TokenAuditDrawer";
 import { AgentChatPanel } from "./AgentChatPanel";
 import { WalletActions } from "./WalletActions";
+import { RecentActivity } from "./RecentActivity";
+import { POPULAR_TOKENS, SOL_MINT } from "@/lib/walletOps";
+import { SOL_NATIVE_PLACEHOLDER } from "@/lib/coreAssets";
 import { SolanaWeather, skyForSnapshot } from "./SolanaWeather";
 import {
   AssistantBulletin,
@@ -112,6 +116,8 @@ export function BriefDashboard() {
   const [error, setError] = useState<string | null>(null);
   const [data, setData] = useState<BriefResponse | null>(null);
   const [copied, setCopied] = useState(false);
+  // "Swap this token" from the audit sheet, handed to the wallet's Swap panel.
+  const [swapRequest, setSwapRequest] = useState<{ mint: string; n: number } | null>(null);
 
   // Token Deep-Dive Audit Drawer state
   const [selectedHolding, setSelectedHolding] = useState<WalletHolding | null>(
@@ -125,11 +131,14 @@ export function BriefDashboard() {
   // Only the most recent brief request may update the screen (the demo
   // auto-load must never overwrite the brief of a wallet that just connected).
   const briefSeqRef = useRef(0);
+  // Wallet of the last brief asked for, so "Retry" asks for the same one.
+  const lastRequestedRef = useRef<string | null>(null);
 
   async function runBrief(targetWallet?: string) {
     const w = (targetWallet ?? walletInput).trim();
     if (!w) return;
     const seq = ++briefSeqRef.current;
+    lastRequestedRef.current = w;
     setLoading(true);
     setError(null);
     setSelectedHolding(null);
@@ -231,9 +240,25 @@ export function BriefDashboard() {
     }
   }
 
+  // A typo in the lookup field is shown next to the field; the top banner is for
+  // the weather failing to load (network, API down).
+  const inputError = Boolean(error && /invalid|not found|could not resolve/i.test(error));
+
   const isOwnWallet = Boolean(
     data && publicKey && data.identity.address === publicKey.toBase58()
   );
+
+  // A connected wallet with nothing in it gets the "Your sky is ready" card instead.
+  const ownEmpty = Boolean(
+    isOwnWallet && data && data.snapshot.holdings.every((h) => !(h.balance > 0))
+  );
+  const symbolOf = (mint: string): string => {
+    if (mint === SOL_MINT) return "SOL";
+    const h = data?.snapshot.holdings.find((x) => x.address === mint);
+    if (h) return h.symbol;
+    const p = POPULAR_TOKENS.find((x) => x.mint === mint);
+    return p ? p.symbol : `${mint.slice(0, 4)}…`;
+  };
 
   const heroWeather: HeroWeather | null = (() => {
     if (!data) return null;
@@ -329,6 +354,26 @@ export function BriefDashboard() {
       </header>
 
       <main className="mx-auto max-w-2xl px-4 pb-6 pt-5">
+        {error && !loading && !inputError && (
+          <div
+            role="alert"
+            className="mb-4 flex items-center gap-3 rounded-[22px] border border-[#FCA5A5]/45 bg-[#7F1D1D]/35 px-4 py-3 backdrop-blur-md"
+          >
+            <AlertTriangle className="h-5 w-5 shrink-0 text-[#FCA5A5]" />
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-semibold text-white">Weather temporarily unavailable</p>
+              <p className="truncate text-xs text-white/75">Could not reach the network.</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => void runBrief(lastRequestedRef.current ?? SAMPLE_WALLETS[0].address)}
+              className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-full bg-white px-3.5 text-xs font-semibold text-[#7F1D1D]"
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+              Retry
+            </button>
+          </div>
+        )}
         {/* Main Wallet Tab: Weather + Send/Receive/Swap + My Tokens */}
         <div hidden={tab !== "wallet"}>
         <SolanaWeather
@@ -345,11 +390,13 @@ export function BriefDashboard() {
             if (publicKey) void runBrief(publicKey.toBase58());
           }}
           showApi={showApi}
+          domain={isOwnWallet && data ? data.identity.domain : null}
+          swapRequest={swapRequest}
           weather={heroWeather}
           demoTotalUsd={data && !isOwnWallet ? data.snapshot.totalValueUsd : null}
           onOpenNews={() => setTab("news")}
         />
-        {data && <WalletTiles snapshot={data.snapshot} />}
+        {data && !ownEmpty && <WalletTiles snapshot={data.snapshot} />}
         </div>
 
         {/* Wallet Lookup Bar (hidden behind Explore more so News stays clean) */}
@@ -555,7 +602,7 @@ export function BriefDashboard() {
             {/* Holdings (Wallet tab) + Solana DEX Radar (Market tab) */}
             <div className="space-y-6">
               {/* Wallet Holdings Table */}
-              <section id="holdings" hidden={tab !== "wallet"} className="overflow-hidden rounded-[24px] border border-white/10 bg-slate-950/35 backdrop-blur-md">
+              <section id="holdings" hidden={tab !== "wallet" || ownEmpty} className="overflow-hidden rounded-[24px] border border-white/10 bg-slate-950/35 backdrop-blur-md">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-4 py-2.5">
                   <span className="font-mono-num text-[11px] uppercase tracking-wider text-white">
                     My tokens · 24h range
@@ -659,6 +706,16 @@ export function BriefDashboard() {
                   </table>
                 </div>
               </section>
+
+              {connected && publicKey && isOwnWallet && (
+                <div hidden={tab !== "wallet"}>
+                  <RecentActivity
+                    owner={publicKey.toBase58()}
+                    symbolOf={symbolOf}
+                    refreshKey={data.snapshot.fetchedAt}
+                  />
+                </div>
+              )}
 
               {/* Solana Long-Tail DEX Pools + Tokenized Stocks RWA (behind Explore more) */}
               <div
@@ -1066,6 +1123,20 @@ export function BriefDashboard() {
         error={auditError}
         showApi={showApi}
         onClose={() => setSelectedHolding(null)}
+        onSwap={
+          connected && isOwnWallet && selectedHolding && selectedHolding.balance > 0
+            ? () => {
+                const h = selectedHolding;
+                const mint =
+                  h.tokenType === "native" || h.address === SOL_NATIVE_PLACEHOLDER
+                    ? SOL_MINT
+                    : h.address;
+                setSelectedHolding(null);
+                setTab("wallet");
+                setSwapRequest({ mint, n: Date.now() });
+              }
+            : undefined
+        }
       />
 
       {/* Bottom tab bar (3 simple mobile-first tabs in pure Weather glass) */}

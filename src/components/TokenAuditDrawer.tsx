@@ -5,9 +5,12 @@ import { createPortal } from "react-dom";
 import {
   AlertTriangle,
   ArrowLeftRight,
+  CloudLightning,
+  CloudSun,
   ExternalLink,
   Loader2,
   ShieldCheck,
+  Sun,
   TrendingUp,
   Users,
   X,
@@ -16,6 +19,7 @@ import type { WalletHolding } from "@/lib/coingecko";
 import type { TokenAuditResult } from "@/lib/tokenAudit";
 import { SOL_NATIVE_PLACEHOLDER } from "@/lib/coreAssets";
 import { fmtUsdShort, shortenAddresses } from "@/lib/answerFormat";
+import { auditSky, fmtAmount } from "@/lib/weatherUi";
 
 interface TokenAuditDrawerProps {
   holding: WalletHolding | null;
@@ -24,7 +28,7 @@ interface TokenAuditDrawerProps {
   error: string | null;
   showApi: boolean;
   onClose: () => void;
-  /** When set (token opened from a QR scan), shows a "Swap this token" button. */
+  /** When set (a token you hold, or one scanned), shows a "Swap this token" button. */
   onSwap?: () => void;
 }
 
@@ -87,70 +91,92 @@ export function TokenAuditDrawer({
   // Portal to <body>: a backdrop-filter ancestor (the glass wallet card) would
   // otherwise trap this fixed drawer inside the card.
   return createPortal(
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/70">
-      <div className="flex h-full w-full max-w-lg flex-col border-l border-white/10 bg-[#1B1F45] text-white">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70" onClick={onClose}>
+      <div
+        className="flex max-h-[90vh] w-full max-w-lg flex-col rounded-t-[28px] border border-white/10 bg-[#1B1F45] text-white shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex justify-center pt-2.5">
+          <span className="h-1 w-10 rounded-full bg-white/25" />
+        </div>
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="font-mono-num text-sm font-semibold text-white">
-                {holding.symbol}
-              </span>
-              <span className="rounded-full border border-[#FFE27A]/40 bg-[#FFE27A]/10 px-1.5 py-0.5 font-mono-num text-[10px] uppercase text-[#FFE27A]">
-                {isCore ? "CORE ASSET" : "LONG-TAIL AUDIT"}
-              </span>
-            </div>
-            <p className="font-mono-num text-[11px] text-[#8189B3]">
-              {isNativeSol
-                ? "Native SOL"
-                : `${holding.address.slice(0, 8)}…${holding.address.slice(-8)}`}
+        <div className="flex items-start justify-between gap-3 px-5 pb-2 pt-3">
+          <div className="min-w-0">
+            <h2 className="truncate text-xl font-semibold text-white">
+              {audit?.name && audit.name !== holding.symbol
+                ? `${audit.name} (${holding.symbol})`
+                : holding.name && holding.name !== holding.symbol
+                  ? `${holding.name} (${holding.symbol})`
+                  : holding.symbol}
+            </h2>
+            <p className="mt-0.5 font-mono-num text-xs text-white/70">
+              {holding.balance > 0
+                ? `${fmtAmount(holding.balance)} ${holding.symbol} in your wallet · ${fmtUsd(holding.valueUsd)}`
+                : "Not in your wallet"}
+              {holding.change24hPct !== null && holding.change24hPct !== undefined
+                ? ` (${fmtPct(holding.change24hPct)})`
+                : ""}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close token audit"
-            className="rounded-xl border border-white/10 bg-black/20 p-1.5 text-[#B4BAD9] hover:border-[#FFE27A] hover:text-white"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/5 text-white/80 hover:text-white"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
         {/* Body */}
-        <div className="flex-1 space-y-4 overflow-y-auto p-4">
-          {/* Wallet Holding Summary */}
-          <div className="grid grid-cols-3 rounded-xl border border-white/10 bg-black/20">
-            <div className="border-r border-white/10 p-3">
-              <div className="font-mono-num text-[10px] uppercase text-[#B4BAD9]">
-                Your Value
-              </div>
-              <div className="mt-1 font-mono-num text-sm font-semibold">
-                {fmtUsd(holding.valueUsd)}
-              </div>
-            </div>
-            <div className="border-r border-white/10 p-3">
-              <div className="font-mono-num text-[10px] uppercase text-[#B4BAD9]">
-                24h Move
-              </div>
-              <div
-                className={`mt-1 font-mono-num text-sm font-semibold ${
-                  (holding.change24hPct ?? 0) >= 0
-                    ? "text-[#FFE27A]"
-                    : "text-[#EF4444]"
-                }`}
-              >
-                {fmtPct(holding.change24hPct)}
-              </div>
-            </div>
-            <div className="p-3">
-              <div className="font-mono-num text-[10px] uppercase text-[#B4BAD9]">
-                DEX Liq.
-              </div>
-              <div className="mt-1 font-mono-num text-sm font-semibold">
-                {fmtUsd(holding.liquidityUsd)}
-              </div>
-            </div>
-          </div>
+        <div className="flex-1 space-y-3 overflow-y-auto px-5 pb-4 pt-2">
+          {audit && !loading && (() => {
+            const sky = auditSky({
+              concentrationVerdict: audit.concentrationVerdict,
+              gtScore: audit.gtScore,
+              liquidityUsd: holding.liquidityUsd,
+              coreAsset: isCore,
+            });
+            const SkyIcon = sky.tone === "clear" ? Sun : sky.tone === "clouds" ? CloudSun : CloudLightning;
+            const tone =
+              sky.tone === "storm"
+                ? "border-[#FCA5A5]/45 bg-[#7F1D1D]/25"
+                : "border-[#FFE27A]/40 bg-[#FFE27A]/[0.08]";
+            return (
+              <>
+                <div className={`rounded-2xl border p-3.5 ${tone}`}>
+                  <p className={`inline-flex items-center gap-1.5 text-sm font-semibold ${sky.tone === "storm" ? "text-[#FCA5A5]" : "text-[#FFE27A]"}`}>
+                    <SkyIcon className="h-4 w-4" />
+                    {sky.title} (CoinGecko audit)
+                  </p>
+                  <p className="mt-1 text-sm leading-relaxed text-white/90">{sky.body}</p>
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  {[
+                    { k: "GT score", v: audit.gtScore !== null ? `${Math.round(audit.gtScore)}/100` : "—" },
+                    { k: "Liquidity", v: fmtUsd(holding.liquidityUsd) },
+                    { k: "Top 5", v: `${audit.top5ConcentrationPct}%` },
+                  ].map((t) => (
+                    <div key={t.k} className="rounded-2xl border border-white/10 bg-black/20 px-2 py-3 text-center">
+                      <div className="text-[10px] font-semibold uppercase tracking-wider text-white/65">{t.k}</div>
+                      <div className="mt-1 font-mono-num text-lg font-semibold text-[#FFE27A]">{t.v}</div>
+                    </div>
+                  ))}
+                </div>
+                <div className="flex items-center justify-between rounded-2xl border border-white/10 bg-black/20 px-3.5 py-2.5 text-xs">
+                  <span className="inline-flex items-center gap-1.5 text-white/85">
+                    {isCore && <ShieldCheck className="h-3.5 w-3.5 text-[#FFE27A]" />}
+                    {isNativeSol ? "Native SOL" : isCore ? "Verified Solana mint" : "Solana mint"}
+                  </span>
+                  {!isNativeSol && (
+                    <span className="font-mono-num text-white/70">
+                      {holding.address.slice(0, 4)}…{holding.address.slice(-4)}
+                    </span>
+                  )}
+                </div>
+              </>
+            );
+          })()}
 
           {loading && (
             <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-black/20 p-4 font-mono-num text-xs text-[#FFE27A]">
@@ -397,7 +423,7 @@ export function TokenAuditDrawer({
         </div>
 
         {onSwap && (
-          <div className="border-t border-white/10 px-4 pb-1 pt-3">
+          <div className="border-t border-white/10 px-5 pb-1 pt-3">
             <button
               type="button"
               onClick={onSwap}

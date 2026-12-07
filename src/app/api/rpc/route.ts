@@ -20,6 +20,9 @@ const ALLOWED_METHODS = new Set([
   "getAccountInfo",
   "getTokenAccountsByOwner",
   "getSignatureStatuses",
+  // Read-only, for the wallet's "Recent activity" list.
+  "getSignaturesForAddress",
+  "getTransaction",
   "getMinimumBalanceForRentExemption",
   "getFeeForMessage",
   "isBlockhashValid",
