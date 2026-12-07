@@ -28,7 +28,7 @@ export interface ActivityTx {
 
 export interface ActivityItem {
   signature: string;
-  kind: "swap" | "received" | "sent" | "other";
+  kind: "swap" | "received" | "sent" | "stake" | "other";
   title: string;
   /** "+0.5 SOL", "-25 USDC", "" when nothing moved but the fee. */
   amount: string;
@@ -93,6 +93,8 @@ function counterparty(tx: ActivityTx, owner: string, mint: string, ownerGot: boo
   return best ? (best as { who: string }).who : null;
 }
 
+const STAKE_PROGRAM = "Stake11111111111111111111111111111111111111";
+
 export function describeActivity(
   tx: ActivityTx,
   owner: string,
@@ -117,6 +119,19 @@ export function describeActivity(
     .map(([mint, d]) => ({ mint, d }));
   const ins = moves.filter((m) => m.d > 0).sort((a, b) => b.d - a.d);
   const outs = moves.filter((m) => m.d < 0).sort((a, b) => a.d - b.d);
+
+  // Native staking: SOL goes into (or comes back from) a stake account.
+  if (!tx.failed && tx.accountKeys.includes(STAKE_PROGRAM)) {
+    const solOut = outs.find((m) => m.mint === WSOL_MINT);
+    const solIn = ins.find((m) => m.mint === WSOL_MINT);
+    if (solOut) {
+      return { ...base, kind: "stake", title: "Staked SOL", amount: `-${fmtActivityAmount(solOut.d)} SOL`, positive: false };
+    }
+    if (solIn) {
+      return { ...base, kind: "stake", title: "Withdrew stake", amount: `+${fmtActivityAmount(solIn.d)} SOL`, positive: true };
+    }
+    return { ...base, kind: "stake", title: "Unstaked SOL", amount: "", positive: false };
+  }
 
   if (!tx.failed && ins.length > 0 && outs.length > 0) {
     const i = ins[0];

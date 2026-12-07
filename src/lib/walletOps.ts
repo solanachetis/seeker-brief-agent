@@ -36,12 +36,16 @@ export interface KnownTokenMeta {
 }
 
 /** Popular output tokens offered in the Swap picker. */
+/** Liquid staking token: SOL that keeps earning staking rewards, any amount. */
+export const JITOSOL_MINT = "J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn";
+
 export const POPULAR_TOKENS: Array<{ mint: string; symbol: string; name: string }> = [
   { mint: SOL_MINT, symbol: "SOL", name: "Solana" },
   { mint: "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", symbol: "USDC", name: "USD Coin" },
   { mint: "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB", symbol: "USDT", name: "Tether USD" },
   { mint: "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN", symbol: "JUP", name: "Jupiter" },
   { mint: "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263", symbol: "BONK", name: "Bonk" },
+  { mint: JITOSOL_MINT, symbol: "JitoSOL", name: "Jito Staked SOL" },
 ];
 
 /** Keep a small SOL reserve so the wallet can always pay fees and rent. */

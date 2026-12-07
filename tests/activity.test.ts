@@ -24,6 +24,25 @@ function tx(p: Partial<ActivityTx>): ActivityTx {
 }
 
 describe("Recent activity", () => {
+  it("names native staking moves", () => {
+    const STAKE = "Stake11111111111111111111111111111111111111";
+    const ACC = "StakeAcct1111111111111111111111111111111111";
+    const staked = describeActivity(
+      tx({ accountKeys: [ME, ACC, STAKE], preBalances: [3e9, 0, 1], postBalances: [2e9 - 5000, 1e9, 1] }),
+      ME,
+      sym
+    );
+    assert.equal(staked.kind, "stake");
+    assert.equal(staked.title, "Staked SOL");
+    assert.equal(staked.amount, "-1 SOL");
+    const unstaked = describeActivity(
+      tx({ accountKeys: [ME, ACC, STAKE], preBalances: [2e9, 1e9, 1], postBalances: [2e9 - 5000, 1e9, 1] }),
+      ME,
+      sym
+    );
+    assert.equal(unstaked.title, "Unstaked SOL");
+  });
+
   it("reads a SOL payment received, with the sender", () => {
     const a = describeActivity(
       tx({ accountKeys: [BOB, ME], preBalances: [2e9, 1e9], postBalances: [1.5e9 - 5000, 1.5e9] }),

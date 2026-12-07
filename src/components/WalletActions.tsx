@@ -58,11 +58,11 @@ import {
 
 type Panel = "send" | "receive" | "swap" | "scan" | null;
 
-const btnPrimary =
+export const btnPrimary =
   "flex min-h-[48px] items-center justify-center gap-2 rounded-2xl bg-white px-5 py-3 text-sm font-semibold text-[#131C38] shadow-md transition active:scale-[0.98] hover:bg-white/95 disabled:cursor-not-allowed disabled:opacity-45";
-const inputCls =
+export const inputCls =
   "min-h-[48px] w-full rounded-2xl border border-white/15 bg-white/[0.08] px-4 py-3 text-sm text-white outline-none placeholder:text-white/50 focus:border-white/50 focus:bg-white/[0.12] transition";
-const labelCls = "mb-1.5 block text-xs font-medium text-white/80";
+export const labelCls = "mb-1.5 block text-xs font-medium text-white/80";
 
 /** Jupiter Ultra router ids ("iris", "jupiterz"…) as readable route names. */
 const ROUTER_LABELS: Record<string, string> = {
@@ -89,7 +89,7 @@ function fmtUsd(v: number | null): string {
   return `${v < 0 ? "-" : ""}$${Math.abs(v).toLocaleString("en-US", { maximumFractionDigits: 2, minimumFractionDigits: 2 })}`;
 }
 
-function TxResult({ signature, status }: { signature: string; status: string }) {
+export function TxResult({ signature, status }: { signature: string; status: string }) {
   const ok = status === "confirmed";
   return (
     <div
@@ -114,7 +114,7 @@ function TxResult({ signature, status }: { signature: string; status: string }) 
   );
 }
 
-function Modal({
+export function Modal({
   title,
   subtitle,
   onClose,
@@ -991,7 +991,8 @@ export function WalletActions({
   /** .skr name of the connected wallet, shown in the address pill. */
   domain?: string | null;
   /** "Swap this token" from an audit sheet: opens Swap from that mint. */
-  swapRequest?: { mint: string; n: number } | null;
+  /** Opens Swap from `mint` (and to `to`, when given). A new `n` reopens it. */
+  swapRequest?: { mint: string; to?: string; n: number } | null;
 }) {
   const { connection } = useConnection();
   const { publicKey, connected } = useWallet();
@@ -1103,7 +1104,7 @@ export function WalletActions({
 
   useEffect(() => {
     if (!swapRequest || !tokens) return;
-    setPrefillSwapMint(null);
+    setPrefillSwapMint(swapRequest.to ?? null);
     setSwapFromMint(swapRequest.mint);
     setPanel("swap");
     // Only a new request (new n) should reopen the sheet.

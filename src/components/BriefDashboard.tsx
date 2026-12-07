@@ -31,8 +31,10 @@ import { TokenAuditDrawer } from "./TokenAuditDrawer";
 import { AgentChatPanel } from "./AgentChatPanel";
 import { WalletActions } from "./WalletActions";
 import { RecentActivity } from "./RecentActivity";
+import { StakingCard } from "./StakingCard";
+import { Collectibles } from "./Collectibles";
 import { useHiddenBalance } from "@/lib/hiddenBalance";
-import { POPULAR_TOKENS, SOL_MINT } from "@/lib/walletOps";
+import { JITOSOL_MINT, POPULAR_TOKENS, SOL_MINT } from "@/lib/walletOps";
 import { SOL_NATIVE_PLACEHOLDER } from "@/lib/coreAssets";
 import { SolanaWeather, skyForSnapshot } from "./SolanaWeather";
 import {
@@ -119,7 +121,7 @@ export function BriefDashboard() {
   const [copied, setCopied] = useState(false);
   const [hideBalance] = useHiddenBalance();
   // "Swap this token" from the audit sheet, handed to the wallet's Swap panel.
-  const [swapRequest, setSwapRequest] = useState<{ mint: string; n: number } | null>(null);
+  const [swapRequest, setSwapRequest] = useState<{ mint: string; to?: string; n: number } | null>(null);
 
   // Token Deep-Dive Audit Drawer state
   const [selectedHolding, setSelectedHolding] = useState<WalletHolding | null>(
@@ -699,6 +701,24 @@ export function BriefDashboard() {
                   </table>
                 </div>
               </section>
+
+              {connected && publicKey && isOwnWallet && !ownEmpty && (
+                <div hidden={tab !== "wallet"}>
+                  <StakingCard
+                    owner={publicKey.toBase58()}
+                    masked={hideBalance}
+                    refreshKey={data.snapshot.fetchedAt}
+                    onLiquidStake={() => setSwapRequest({ mint: SOL_MINT, to: JITOSOL_MINT, n: Date.now() })}
+                    onChanged={() => void runBrief(publicKey.toBase58())}
+                  />
+                </div>
+              )}
+
+              {connected && publicKey && isOwnWallet && (
+                <div hidden={tab !== "wallet"}>
+                  <Collectibles owner={publicKey.toBase58()} refreshKey={data.snapshot.fetchedAt} />
+                </div>
+              )}
 
               {connected && publicKey && isOwnWallet && (
                 <div hidden={tab !== "wallet"}>
