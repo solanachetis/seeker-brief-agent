@@ -485,16 +485,6 @@ export function BriefDashboard() {
           )}
         </section>
 
-        {/* Initial Loading Skeleton */}
-        {!data && loading && (
-          <section className="mt-6 overflow-hidden rounded-[24px] border border-white/10 bg-slate-950/35 backdrop-blur-md p-6">
-            <div className="flex items-center gap-3 font-mono-num text-xs text-[#FFE27A]">
-              <Loader2 className="h-4 w-4 animate-spin" />
-              Reading your wallet's weather...
-            </div>
-          </section>
-        )}
-
         {/* Live Brief Results */}
         {data && (
           <div className="mt-6 space-y-6">

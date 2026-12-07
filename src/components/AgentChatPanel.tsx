@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   CloudSun,
   Cpu,
@@ -39,6 +39,11 @@ export function AgentChatPanel({ snapshot, showApi }: AgentChatPanelProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
+  // Bring each new question and answer into view (the answer lands below the fold).
+  const lastRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (messages.length > 0) lastRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [messages.length]);
 
   async function sendQuestion(rawQuestion?: string) {
     const q = (rawQuestion ?? input).trim();
@@ -114,10 +119,11 @@ export function AgentChatPanel({ snapshot, showApi }: AgentChatPanelProps) {
             {messages.map((m, idx) => (
               <div
                 key={idx}
+                ref={idx === messages.length - 1 ? lastRef : undefined}
                 className={
                   m.role === "user"
-                    ? "rounded-2xl border border-white/15 bg-white/15 p-3.5"
-                    : "rounded-2xl border border-[#FFE27A]/35 bg-[#FFE27A]/[0.07] p-3.5"
+                    ? "scroll-mt-24 rounded-2xl border border-white/15 bg-white/15 p-3.5"
+                    : "scroll-mt-24 rounded-2xl border border-[#FFE27A]/35 bg-[#FFE27A]/[0.07] p-3.5"
                 }
               >
                 <div className="mb-1 flex flex-wrap items-center justify-between gap-2 text-[11px] font-medium">
