@@ -29,8 +29,17 @@ import type { TokenAuditResult } from "@/lib/tokenAudit";
 import { TokenAuditDrawer } from "./TokenAuditDrawer";
 import { AgentChatPanel } from "./AgentChatPanel";
 import { WalletActions } from "./WalletActions";
-import { SolanaWeather } from "./SolanaWeather";
+import { SolanaWeather, skyForSnapshot } from "./SolanaWeather";
+import {
+  AssistantBulletin,
+  DailyWeatherPoint,
+  NewsMoodBadge,
+  TemperatureStrip,
+  TokenForecastList,
+  WalletTiles,
+} from "./WeatherWidgets";
 import { fmtUsdShort, shortenAddresses } from "@/lib/answerFormat";
+import { newsMood, solanaTemperatures } from "@/lib/weatherUi";
 
 interface BriefResponse {
   identity: ResolvedIdentity;
@@ -221,6 +230,10 @@ export function BriefDashboard() {
     }
   }
 
+  const isOwnWallet = Boolean(
+    data && publicKey && data.identity.address === publicKey.toBase58()
+  );
+
   function handleCopyShare() {
     if (!data?.brief.shareText) return;
     void navigator.clipboard.writeText(data.brief.shareText);
@@ -301,17 +314,11 @@ export function BriefDashboard() {
           brief={data?.brief ?? null}
           identity={data?.identity ?? null}
           loading={loading}
-          isOwnWallet={Boolean(
-            data && publicKey && data.identity.address === publicKey.toBase58()
-          )}
+          isOwnWallet={isOwnWallet}
           onOpenNews={() => setTab("news")}
         />
         <WalletActions
-          holdings={
-            data && publicKey && data.identity.address === publicKey.toBase58()
-              ? data.snapshot.holdings
-              : null
-          }
+          holdings={isOwnWallet && data ? data.snapshot.holdings : null}
           onConnect={handleConnectWallet}
           connecting={connecting}
           onActivity={() => {
@@ -319,6 +326,7 @@ export function BriefDashboard() {
           }}
           showApi={showApi}
         />
+        {data && <WalletTiles snapshot={data.snapshot} />}
         </div>
 
         {/* Wallet Lookup Bar (hidden behind Explore more so News stays clean) */}
@@ -418,6 +426,98 @@ export function BriefDashboard() {
         {/* Live Brief Results */}
         {data && (
           <div className="mt-6 space-y-6">
+            {/* News tab, top: today's weather report + Solana temperatures */}
+            <div hidden={tab !== "news"}>
+              <DailyWeatherPoint
+                skyLabel={skyForSnapshot(data.snapshot, data.brief, isOwnWallet).label}
+                solChangePct={data.snapshot.solChange24hPct}
+                headline={data.brief.headline}
+                time={new Date(data.snapshot.fetchedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+              />
+              <TemperatureStrip
+                temps={solanaTemperatures(data.snapshot.solChange24hPct, data.snapshot.solanaTrendingPools)}
+              />
+            </div>
+
+            {/* News & CoinGecko Insights */}
+            <div hidden={tab !== "news"} className="grid gap-6 md:grid-cols-2">
+              <section className="overflow-hidden rounded-[24px] border border-white/10 bg-slate-950/35 backdrop-blur-md">
+                <div className="flex items-center justify-between border-b border-white/10 px-4 py-2.5">
+                  <span className="font-mono-num text-[11px] uppercase tracking-wider text-white">
+                    News by weather
+                  </span>
+                  {showApi && (
+                    <span className="font-mono-num text-[10px] text-[#FFE27A]">
+                      GET /news
+                    </span>
+                  )}
+                </div>
+                <div className="divide-y divide-white/15">
+                  {data.snapshot.news.slice(0, 5).map((item, idx) => (
+                    <a
+                      key={`${item.url}-${idx}`}
+                      href={
+                        /^https?:\/\//i.test(item.url)
+                          ? item.url
+                          : "https://www.coingecko.com"
+                      }
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="block p-3 transition hover:bg-white/10"
+                    >
+                      <div className="flex items-start justify-between gap-2.5">
+                        <NewsMoodBadge mood={newsMood(item.title)} />
+                        <span className="min-w-0 flex-1 text-xs font-medium text-white">
+                          {item.title}
+                        </span>
+                        <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-white/80" />
+                      </div>
+                      <div className="mt-1.5 flex flex-wrap items-center gap-2 pl-[38px] font-mono-num text-[10px] text-white/85">
+                        <span>{item.sourceName}</span>
+                        {item.matchesWallet && (
+                          <span className="rounded-full border border-[#FFE27A]/40 bg-[#FFE27A]/10 px-1.5 py-0.5 text-[#FFE27A]">
+                            WALLET MATCH: {item.matchedSymbols.join(", ")}
+                          </span>
+                        )}
+                      </div>
+                    </a>
+                  ))}
+                </div>
+              </section>
+
+              <section className="overflow-hidden rounded-[24px] border border-white/10 bg-slate-950/35 backdrop-blur-md">
+                <div className="flex items-center justify-between border-b border-white/10 px-4 py-2.5">
+                  <span className="font-mono-num text-[11px] uppercase tracking-wider text-white">
+                    CoinGecko Analyst Insights
+                  </span>
+                  {showApi && (
+                    <span className="font-mono-num text-[10px] text-[#FFE27A]">
+                      GET /insights
+                    </span>
+                  )}
+                </div>
+                <div className="divide-y divide-white/15">
+                  {data.snapshot.insights.slice(0, 4).map((ins, idx) => (
+                    <div key={`${ins.title}-${idx}`} className="p-3">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-xs font-semibold text-white">
+                          {ins.title}
+                        </span>
+                        {ins.matchesWallet && (
+                          <span className="rounded-full border border-[#FFE27A]/40 bg-[#FFE27A]/10 px-1.5 py-0.5 font-mono-num text-[10px] text-[#FFE27A]">
+                            {ins.matchedSymbols.join(", ")}
+                          </span>
+                        )}
+                      </div>
+                      <p className="mt-1 text-xs leading-relaxed text-white/85">
+                        {ins.description}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            </div>
+
             {/* Executive Brief Card */}
             <section hidden={tab !== "news"} className="overflow-hidden rounded-[24px] border border-white/15 bg-slate-950/35 backdrop-blur-md">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-4 py-2.5">
@@ -601,7 +701,7 @@ export function BriefDashboard() {
                   {data.brief.signals.map((sig) => {
                     const borderClass =
                       sig.severity === "opportunity"
-                        ? "border-l-[#14F195]"
+                        ? "border-l-[#FFE27A]"
                         : sig.severity === "warning"
                         ? "border-l-[#F59E0B]"
                         : "border-l-[#60A5FA]";
@@ -630,6 +730,11 @@ export function BriefDashboard() {
 
             {/* Interactive Follow-Up Agent Chat */}
             <div hidden={tab !== "agent"}>
+              <AssistantBulletin
+                snapshot={data.snapshot}
+                brief={data.brief}
+                isOwnWallet={isOwnWallet}
+              />
               <AgentChatPanel
                 key={data.snapshot.walletAddress}
                 snapshot={data.snapshot}
@@ -643,10 +748,10 @@ export function BriefDashboard() {
               <section id="holdings" hidden={tab !== "wallet"} className="overflow-hidden rounded-[24px] border border-white/10 bg-slate-950/35 backdrop-blur-md">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-4 py-2.5">
                   <span className="font-mono-num text-[11px] uppercase tracking-wider text-white">
-                    Holdings
-                    <span className="ml-2 normal-case tracking-normal text-white/80">
-                      Tap a token for the whale &amp; trader audit
-                    </span>
+                    My tokens · 24h range
+                  </span>
+                  <span className="font-mono-num text-[10px] uppercase tracking-wider text-white/70 md:hidden">
+                    Low / High
                   </span>
                   {showApi && (
                     <span className="font-mono-num text-[10px] text-[#FFE27A]">
@@ -655,56 +760,12 @@ export function BriefDashboard() {
                   )}
                 </div>
 
-                {/* Phones: one large tappable row per token */}
-                <ul className="divide-y divide-white/15 md:hidden">
-                  {data.snapshot.holdings.map((h) => (
-                    <li key={`m-${h.address}-${h.symbol}`}>
-                      <button
-                        type="button"
-                        onClick={() => void handleAuditToken(h)}
-                        className="flex min-h-[60px] w-full items-center gap-3 px-4 py-2.5 text-left active:bg-white/10"
-                      >
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-2">
-                            <span className="truncate text-sm font-semibold text-white">
-                              {h.symbol}
-                            </span>
-                            {h.tier === "illiquid-risk" && (
-                              <span className="inline-flex shrink-0 items-center gap-1 border border-[#F59E0B]/40 bg-[#F59E0B]/10 px-1.5 font-mono-num text-[10px] uppercase text-[#F59E0B]">
-                                <ShieldAlert className="h-3 w-3" />
-                                Thin liq
-                              </span>
-                            )}
-                            {h.tier === "long-tail" && (
-                              <span className="shrink-0 rounded-full border border-[#FFE27A]/40 bg-[#FFE27A]/10 px-1.5 font-mono-num text-[10px] uppercase text-[#FFE27A]">
-                                Long-tail
-                              </span>
-                            )}
-                          </div>
-                          <div className="truncate text-xs text-white/80">{h.name}</div>
-                        </div>
-                        <div className="shrink-0 text-right">
-                          <div className="font-mono-num text-sm text-white">
-                            {fmtUsd(h.valueUsd)}
-                          </div>
-                          <div
-                            className={`font-mono-num text-xs ${
-                              (h.change24hPct ?? 0) >= 0 ? "text-[#FFE27A]" : "text-[#EF4444]"
-                            }`}
-                          >
-                            {fmtPct(h.change24hPct)}
-                          </div>
-                        </div>
-                        <ArrowUpRight className="h-4 w-4 shrink-0 text-white/80" />
-                      </button>
-                    </li>
-                  ))}
-                  {data.snapshot.holdings.length === 0 && (
-                    <li className="px-4 py-6 text-center text-xs text-white/80">
-                      No priced holdings found on this wallet.
-                    </li>
-                  )}
-                </ul>
+                {/* Phones: weather-app style forecast rows (24h range per token) */}
+                <TokenForecastList
+                  holdings={data.snapshot.holdings}
+                  solCurve={data.snapshot.solSparkline24h ?? []}
+                  onSelect={(h) => void handleAuditToken(h)}
+                />
 
                 <div className="hidden overflow-x-auto md:block">
                   <table className="w-full text-left text-xs">
@@ -879,84 +940,6 @@ export function BriefDashboard() {
                 </section>
               )}
               </div>
-            </div>
-
-            {/* News & CoinGecko Insights */}
-            <div hidden={tab !== "news"} className="grid gap-6 md:grid-cols-2">
-              <section className="overflow-hidden rounded-[24px] border border-white/10 bg-slate-950/35 backdrop-blur-md">
-                <div className="flex items-center justify-between border-b border-white/10 px-4 py-2.5">
-                  <span className="font-mono-num text-[11px] uppercase tracking-wider text-white">
-                    Live Market News
-                  </span>
-                  {showApi && (
-                    <span className="font-mono-num text-[10px] text-[#FFE27A]">
-                      GET /news
-                    </span>
-                  )}
-                </div>
-                <div className="divide-y divide-white/15">
-                  {data.snapshot.news.slice(0, 5).map((item, idx) => (
-                    <a
-                      key={`${item.url}-${idx}`}
-                      href={
-                        /^https?:\/\//i.test(item.url)
-                          ? item.url
-                          : "https://www.coingecko.com"
-                      }
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="block p-3 transition hover:bg-white/10"
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <span className="text-xs font-medium text-white">
-                          {item.title}
-                        </span>
-                        <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-white/80" />
-                      </div>
-                      <div className="mt-1.5 flex flex-wrap items-center gap-2 font-mono-num text-[10px] text-white/85">
-                        <span>{item.sourceName}</span>
-                        {item.matchesWallet && (
-                          <span className="rounded-full border border-[#FFE27A]/40 bg-[#FFE27A]/10 px-1.5 py-0.5 text-[#FFE27A]">
-                            WALLET MATCH: {item.matchedSymbols.join(", ")}
-                          </span>
-                        )}
-                      </div>
-                    </a>
-                  ))}
-                </div>
-              </section>
-
-              <section className="overflow-hidden rounded-[24px] border border-white/10 bg-slate-950/35 backdrop-blur-md">
-                <div className="flex items-center justify-between border-b border-white/10 px-4 py-2.5">
-                  <span className="font-mono-num text-[11px] uppercase tracking-wider text-white">
-                    CoinGecko Analyst Insights
-                  </span>
-                  {showApi && (
-                    <span className="font-mono-num text-[10px] text-[#FFE27A]">
-                      GET /insights
-                    </span>
-                  )}
-                </div>
-                <div className="divide-y divide-white/15">
-                  {data.snapshot.insights.slice(0, 4).map((ins, idx) => (
-                    <div key={`${ins.title}-${idx}`} className="p-3">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-xs font-semibold text-white">
-                          {ins.title}
-                        </span>
-                        {ins.matchesWallet && (
-                          <span className="rounded-full border border-[#FFE27A]/40 bg-[#FFE27A]/10 px-1.5 py-0.5 font-mono-num text-[10px] text-[#FFE27A]">
-                            {ins.matchedSymbols.join(", ")}
-                          </span>
-                        )}
-                      </div>
-                      <p className="mt-1 text-xs leading-relaxed text-white/85">
-                        {ins.description}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              </section>
             </div>
 
             {/* Clean expandable toggle for advanced tools in News */}

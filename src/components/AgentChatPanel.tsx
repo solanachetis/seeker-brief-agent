@@ -1,7 +1,17 @@
 "use client";
 
 import React, { useState } from "react";
-import { Cpu, Loader2, MessageSquare, Send } from "lucide-react";
+import {
+  CloudLightning,
+  CloudSun,
+  Cpu,
+  Flame,
+  Loader2,
+  MessageSquare,
+  Send,
+  ShieldCheck,
+  Sun,
+} from "lucide-react";
 import type { ApiTrace, MarketSnapshot } from "@/lib/coingecko";
 import { shortenAddresses } from "@/lib/answerFormat";
 
@@ -19,11 +29,11 @@ interface AgentChatPanelProps {
   showApi: boolean;
 }
 
-const QUICK_PROMPTS = [
-  "Are my tokens safe today?",
-  "Which token is the riskiest?",
-  "Why is Solana moving today?",
-  "What's trending on Solana right now?",
+const QUICK_PROMPTS: Array<{ q: string; Icon: typeof Sun }> = [
+  { q: "Are my tokens safe today?", Icon: ShieldCheck },
+  { q: "Which token is the riskiest?", Icon: CloudLightning },
+  { q: "Why is Solana moving today?", Icon: Sun },
+  { q: "What's trending on Solana right now?", Icon: Flame },
 ];
 
 export function AgentChatPanel({ snapshot, showApi }: AgentChatPanelProps) {
@@ -94,16 +104,17 @@ export function AgentChatPanel({ snapshot, showApi }: AgentChatPanelProps) {
 
       <div className="p-4">
         {/* Quick Prompt Chips */}
-        <div className="flex flex-wrap gap-2">
-          {QUICK_PROMPTS.map((q) => (
+        <div className="grid grid-cols-2 gap-2">
+          {QUICK_PROMPTS.map(({ q, Icon }) => (
             <button
               key={q}
               type="button"
               disabled={loading}
               onClick={() => void sendQuestion(q)}
-              className="rounded-xl border border-white/10 bg-slate-950/35 px-3 py-1 min-h-[44px] sm:min-h-0 text-left font-mono-num text-[11px] text-white/95 transition hover:border-[#FFE27A] hover:text-[#FFE27A] disabled:opacity-50"
+              className="flex min-h-[52px] items-center gap-2 rounded-2xl border border-white/15 bg-white/[0.07] px-3 py-2 text-left text-xs font-medium leading-snug text-white transition hover:border-[#FFE27A]/60 active:bg-white/15 disabled:opacity-50"
             >
-              {q}
+              <Icon className="h-4 w-4 shrink-0 text-[#FFE27A]" />
+              <span>{q}</span>
             </button>
           ))}
         </div>
@@ -117,17 +128,18 @@ export function AgentChatPanel({ snapshot, showApi }: AgentChatPanelProps) {
                 className={
                   m.role === "user"
                     ? "rounded-2xl border border-white/15 bg-white/15 p-3.5"
-                    : "rounded-2xl border border-white/15 border-l-2 border-l-[#FFE27A] bg-slate-950/45 p-3.5"
+                    : "rounded-2xl border border-[#FFE27A]/35 bg-[#FFE27A]/[0.07] p-3.5"
                 }
               >
                 <div className="mb-1 flex flex-wrap items-center justify-between gap-2 text-[11px] font-medium">
-                  <span
-                    className={
-                      m.role === "user" ? "text-white/85" : "text-[#FFE27A]"
-                    }
-                  >
-                    {m.role === "user" ? "You" : "Assistant"}
-                  </span>
+                  {m.role === "user" ? (
+                    <span className="text-white/85">You</span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1.5 font-semibold uppercase tracking-[0.12em] text-[#FFE27A]">
+                      <CloudSun className="h-3.5 w-3.5" />
+                      Weather note
+                    </span>
+                  )}
                   {m.auditedToken && (
                     <span className="inline-flex items-center gap-1 rounded-full border border-[#FFE27A]/40 bg-[#FFE27A]/15 px-2 py-0.5 text-[10px] text-[#FFE27A]">
                       <Cpu className="h-3 w-3" />

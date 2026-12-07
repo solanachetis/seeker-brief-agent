@@ -61,7 +61,7 @@ function Sparkline({ points, positive }: { points: number[]; positive: boolean }
     >
       <polyline
         fill="none"
-        stroke={positive ? "#14F195" : "#EF4444"}
+        stroke={positive ? "#FFE27A" : "#EF4444"}
         strokeWidth="2"
         points={coords}
       />
@@ -96,7 +96,7 @@ export function TokenAuditDrawer({
               <span className="font-mono-num text-sm font-semibold text-white">
                 {holding.symbol}
               </span>
-              <span className="rounded-full border border-[#14F195]/40 bg-[#14F195]/10 px-1.5 py-0.5 font-mono-num text-[10px] uppercase text-[#14F195]">
+              <span className="rounded-full border border-[#FFE27A]/40 bg-[#FFE27A]/10 px-1.5 py-0.5 font-mono-num text-[10px] uppercase text-[#FFE27A]">
                 {isCore ? "CORE ASSET" : "LONG-TAIL AUDIT"}
               </span>
             </div>
@@ -110,7 +110,7 @@ export function TokenAuditDrawer({
             type="button"
             onClick={onClose}
             aria-label="Close token audit"
-            className="rounded-xl border border-white/10 bg-black/20 p-1.5 text-[#B4BAD9] hover:border-[#14F195] hover:text-white"
+            className="rounded-xl border border-white/10 bg-black/20 p-1.5 text-[#B4BAD9] hover:border-[#FFE27A] hover:text-white"
           >
             <X className="h-4 w-4" />
           </button>
@@ -135,7 +135,7 @@ export function TokenAuditDrawer({
               <div
                 className={`mt-1 font-mono-num text-sm font-semibold ${
                   (holding.change24hPct ?? 0) >= 0
-                    ? "text-[#14F195]"
+                    ? "text-[#FFE27A]"
                     : "text-[#EF4444]"
                 }`}
               >
@@ -153,7 +153,7 @@ export function TokenAuditDrawer({
           </div>
 
           {loading && (
-            <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-black/20 p-4 font-mono-num text-xs text-[#14F195]">
+            <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-black/20 p-4 font-mono-num text-xs text-[#FFE27A]">
               <Loader2 className="h-4 w-4 animate-spin" />
               Running live onchain whale, trader &amp; chart audit...
             </div>
@@ -176,7 +176,7 @@ export function TokenAuditDrawer({
                     <span
                       className={
                         (audit.change7dPct ?? 0) >= 0
-                          ? "text-[#14F195]"
+                          ? "text-[#FFE27A]"
                           : "text-[#EF4444]"
                       }
                     >
@@ -194,7 +194,7 @@ export function TokenAuditDrawer({
               <div className="rounded-xl border border-white/10 bg-black/20 p-3">
                 <div className="flex items-center justify-between">
                   <span className="inline-flex items-center gap-1.5 font-mono-num text-[11px] uppercase tracking-wider text-white">
-                    <Users className="h-3.5 w-3.5 text-[#14F195]" />
+                    <Users className="h-3.5 w-3.5 text-[#FFE27A]" />
                     Whale Concentration
                   </span>
                   {audit.concentrationVerdict === "high-whale-risk" && (
@@ -208,13 +208,13 @@ export function TokenAuditDrawer({
                     </span>
                   )}
                   {audit.concentrationVerdict === "core-liquidity" && (
-                    <span className="inline-flex items-center gap-1 rounded-full border border-[#14F195]/40 bg-[#14F195]/10 px-1.5 py-0.5 font-mono-num text-[10px] uppercase text-[#14F195]">
+                    <span className="inline-flex items-center gap-1 rounded-full border border-[#FFE27A]/40 bg-[#FFE27A]/10 px-1.5 py-0.5 font-mono-num text-[10px] uppercase text-[#FFE27A]">
                       <ShieldCheck className="h-3 w-3" />
                       POOLS &amp; EXCHANGES
                     </span>
                   )}
                   {audit.concentrationVerdict === "healthy" && (
-                    <span className="inline-flex items-center gap-1 rounded-full border border-[#14F195]/40 bg-[#14F195]/10 px-1.5 py-0.5 font-mono-num text-[10px] uppercase text-[#14F195]">
+                    <span className="inline-flex items-center gap-1 rounded-full border border-[#FFE27A]/40 bg-[#FFE27A]/10 px-1.5 py-0.5 font-mono-num text-[10px] uppercase text-[#FFE27A]">
                       <ShieldCheck className="h-3 w-3" />
                       HEALTHY
                     </span>
@@ -238,7 +238,7 @@ export function TokenAuditDrawer({
                     </div>
                     <div className="mt-1 h-1.5 w-full bg-white/10">
                       <div
-                        className="h-full bg-[#14F195]"
+                        className="h-full bg-[#FFE27A]"
                         style={{
                           width: `${Math.min(100, audit.top5ConcentrationPct)}%`,
                         }}
@@ -290,7 +290,7 @@ export function TokenAuditDrawer({
               {audit.traders.length > 0 && (
                 <div className="rounded-xl border border-white/10 bg-black/20 p-3">
                   <div className="mb-2 flex items-center gap-1.5 font-mono-num text-[11px] uppercase tracking-wider text-white">
-                    <TrendingUp className="h-3.5 w-3.5 text-[#14F195]" />
+                    <TrendingUp className="h-3.5 w-3.5 text-[#FFE27A]" />
                     Top Smart Money Traders
                   </div>
                   <div className="divide-y divide-[#26292E] font-mono-num text-[11px]">
@@ -311,7 +311,7 @@ export function TokenAuditDrawer({
                           <div
                             className={
                               t.realizedPnlUsd >= 0
-                                ? "text-[#14F195]"
+                                ? "text-[#FFE27A]"
                                 : "text-[#EF4444]"
                             }
                           >
@@ -344,7 +344,7 @@ export function TokenAuditDrawer({
                         href={`https://x.com/${audit.twitterHandle}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-[#14F195] hover:underline"
+                        className="inline-flex items-center gap-1 text-[#FFE27A] hover:underline"
                       >
                         @{audit.twitterHandle}
                         <ExternalLink className="h-3 w-3" />
@@ -356,7 +356,7 @@ export function TokenAuditDrawer({
                         href={audit.websites[0]}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-[#14F195] hover:underline"
+                        className="inline-flex items-center gap-1 text-[#FFE27A] hover:underline"
                       >
                         Website
                         <ExternalLink className="h-3 w-3" />
@@ -368,7 +368,7 @@ export function TokenAuditDrawer({
               {/* Show API Traces */}
               {showApi && audit.traces.length > 0 && (
                 <div className="rounded-xl border border-white/10 bg-black/20 p-3 font-mono-num text-[10px]">
-                  <div className="mb-1.5 uppercase tracking-wider text-[#14F195]">
+                  <div className="mb-1.5 uppercase tracking-wider text-[#FFE27A]">
                     LIVE AUDIT ENDPOINTS
                   </div>
                   <div className="space-y-1 text-[#B4BAD9]">
@@ -381,7 +381,7 @@ export function TokenAuditDrawer({
                         <span
                           className={
                             t.status === "ok"
-                              ? "shrink-0 text-[#14F195]"
+                              ? "shrink-0 text-[#FFE27A]"
                               : "shrink-0 text-[#EF4444]"
                           }
                         >

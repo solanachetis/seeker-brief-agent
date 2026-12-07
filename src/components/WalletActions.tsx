@@ -88,7 +88,7 @@ function TxResult({ signature, status }: { signature: string; status: string }) 
   return (
     <div
       className={`mt-3 border p-3 font-mono-num text-xs ${
-        ok ? "border-[#14F195]/50 text-[#14F195]" : "border-[#F59E0B]/50 text-[#F59E0B]"
+        ok ? "border-[#FFE27A]/50 text-[#FFE27A]" : "border-[#F59E0B]/50 text-[#F59E0B]"
       }`}
     >
       {ok
@@ -742,7 +742,7 @@ function SwapPanel({
             </label>
             <button
               type="button"
-              className="-my-2 py-2 pl-3 font-mono-num text-[11px] uppercase text-[#14F195]"
+              className="-my-2 py-2 pl-3 font-mono-num text-[11px] uppercase text-[#FFE27A]"
               onClick={() => from && setAmount(rawToDecimalString(maxRaw, from.decimals))}
             >
               Max {formatAmount(maxUi)}
@@ -846,7 +846,7 @@ function SwapPanel({
                 ? "border-[#EF4444]/50 bg-[#EF4444]/10 text-[#FECACA]"
                 : guardLevel === "warn" || guardLevel === "unverified"
                   ? "border-[#F59E0B]/50 bg-[#F59E0B]/10 text-[#FDE68A]"
-                  : "border-[#14F195]/30 bg-[#14F195]/10 text-[#D1FAE5]"
+                  : "border-[#FFE27A]/30 bg-[#FFE27A]/10 text-white"
             }`}
           >
             <div className="flex items-center justify-between gap-2">

@@ -46,6 +46,21 @@ function skyFor(changePct: number | null, hasDanger: boolean): Sky {
   return { label: "Stormy", Icon: CloudLightning, theme: "storm", iconColor: "text-[#FDE68A]" };
 }
 
+/** Sky shown on the hero card; News reuses it so both screens tell the same weather. */
+export function skyForSnapshot(
+  snapshot: MarketSnapshot,
+  brief: MorningBrief | null,
+  isOwnWallet: boolean
+): Sky & { warnings: number; dropping: MarketSnapshot["holdings"] } {
+  const change = snapshot.solChange24hPct ?? null;
+  const warnings = brief?.signals.filter((s) => s.severity === "warning").length ?? 0;
+  const dropping = snapshot.holdings.filter(
+    (h) => h.change24hPct !== null && h.change24hPct <= -10 && h.valueUsd >= 1
+  );
+  const hasDanger = (isOwnWallet && dropping.length > 0) || warnings >= 3;
+  return { ...skyFor(change, hasDanger), warnings, dropping };
+}
+
 function fmtChange(v: number | null): string {
   if (v === null || !Number.isFinite(v)) return "";
   return `${v >= 0 ? "+" : ""}${v.toFixed(1)}%`;
@@ -53,62 +68,6 @@ function fmtChange(v: number | null): string {
 
 function plural(n: number, word: string) {
   return `${n} ${word}${n === 1 ? "" : "s"}`;
-}
-
-function SolCurve24h({ points }: { points: number[] }) {
-  if (points.length < 2) return null;
-  const min = Math.min(...points);
-  const max = Math.max(...points);
-  const span = max - min || 1;
-  const w = 300;
-  const h = 64;
-  const padY = 8;
-
-  const coords = points.map((p, i) => {
-    const x = (i / (points.length - 1)) * w;
-    const y = padY + (1 - (p - min) / span) * (h - padY * 2);
-    return { x, y };
-  });
-
-  const linePath = coords
-    .map((c, i) => `${i === 0 ? "M" : "L"}${c.x.toFixed(1)} ${c.y.toFixed(1)}`)
-    .join(" ");
-  const areaPath = `${linePath} L${w} ${h} L0 ${h} Z`;
-  const last = coords[coords.length - 1];
-
-  return (
-    <div className="mb-4 rounded-[24px] border border-white/20 bg-slate-950/35 p-4 backdrop-blur-md">
-      <div className="mb-2 flex items-center justify-between text-xs font-medium text-white/90">
-        <span>SOL · Last 24h</span>
-        <span className="font-mono-num">
-          ${min.toFixed(2)} – ${max.toFixed(2)}
-        </span>
-      </div>
-      <svg
-        viewBox={`0 0 ${w} ${h}`}
-        className="h-[64px] w-full overflow-visible"
-        role="img"
-        aria-label="Solana 24 hour price curve"
-      >
-        <defs>
-          <linearGradient id="solWeatherGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.35" />
-            <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
-          </linearGradient>
-        </defs>
-        <path d={areaPath} fill="url(#solWeatherGrad)" />
-        <path
-          d={linePath}
-          fill="none"
-          stroke="#FFFFFF"
-          strokeWidth="2.2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        <circle cx={last.x} cy={last.y} r="3.5" fill="#FFFFFF" />
-      </svg>
-    </div>
-  );
 }
 
 export function SolanaWeather({
@@ -127,13 +86,10 @@ export function SolanaWeather({
   onOpenNews: () => void;
 }) {
   const change = snapshot?.solChange24hPct ?? null;
-  const warnings = brief?.signals.filter((s) => s.severity === "warning").length ?? 0;
-  const dropping =
-    snapshot?.holdings.filter(
-      (h) => h.change24hPct !== null && h.change24hPct <= -10 && h.valueUsd >= 1
-    ) ?? [];
-  const hasDanger = (isOwnWallet && dropping.length > 0) || warnings >= 3;
-  const sky = skyFor(change, hasDanger);
+  const state = snapshot ? skyForSnapshot(snapshot, brief, isOwnWallet) : null;
+  const warnings = state?.warnings ?? 0;
+  const dropping = state?.dropping ?? [];
+  const sky = state ?? skyFor(change, false);
 
   useEffect(() => {
     document.documentElement.dataset.sky = snapshot ? sky.theme : "night";
@@ -215,8 +171,6 @@ export function SolanaWeather({
           )}
         </div>
       </section>
-
-      <SolCurve24h points={snapshot.solSparkline24h ?? []} />
     </>
   );
 }
