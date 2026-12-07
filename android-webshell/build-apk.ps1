@@ -110,7 +110,7 @@ Assert-ExitCode "aapt2 link"
 
 Write-Host "4/7 Compiling Java sources..."
 $javaFiles = @(
-    "$root\app\src\app\seekerbrief\wallet\MainActivity.java"
+    Get-ChildItem -Recurse -Filter "*.java" -Path "$root\app\src" | ForEach-Object { $_.FullName }
 ) + (Get-ChildItem -Recurse -Filter "*.java" -Path $genDir | ForEach-Object { $_.FullName })
 & "$jdkBin\javac.exe" --release 11 -classpath "$androidJar" -d "$classesDir" $javaFiles
 Assert-ExitCode "javac"

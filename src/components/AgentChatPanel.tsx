@@ -25,6 +25,8 @@ interface ChatMessage {
 interface AgentChatPanelProps {
   snapshot: MarketSnapshot;
   showApi: boolean;
+  /** A question sent from elsewhere (an alert's "Ask the assistant"); n makes each one new. */
+  ask?: { q: string; n: number } | null;
 }
 
 // Short label on the button, full question sent to the assistant.
@@ -35,7 +37,7 @@ const QUICK_PROMPTS: Array<{ label: string; q: string; Icon: typeof Sun }> = [
   { label: "Explain SOL", q: "Why is Solana moving today? Explain the SOL news.", Icon: Sun },
 ];
 
-export function AgentChatPanel({ snapshot, showApi }: AgentChatPanelProps) {
+export function AgentChatPanel({ snapshot, showApi, ask }: AgentChatPanelProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
@@ -44,6 +46,15 @@ export function AgentChatPanel({ snapshot, showApi }: AgentChatPanelProps) {
   useEffect(() => {
     if (messages.length > 0) lastRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [messages.length]);
+
+  // A question sent from an alert: ask it once, when it arrives.
+  const askedRef = useRef<number | null>(null);
+  useEffect(() => {
+    if (!ask || askedRef.current === ask.n) return;
+    askedRef.current = ask.n;
+    void sendQuestion(ask.q);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ask?.n]);
 
   async function sendQuestion(rawQuestion?: string) {
     const q = (rawQuestion ?? input).trim();

@@ -5,6 +5,7 @@ import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.Insets;
 import android.net.Uri;
@@ -30,8 +31,12 @@ public class MainActivity extends Activity {
     private static final int REQ_CAMERA_PERMISSION = 1001;
     private static final String APP_URL = BuildConfig.APP_URL;
     private static final String APP_HOST = BuildConfig.APP_HOST;
+    /** Set by the weather alert notifications: open the app on its alerts list. */
+    static final String ACTION_OPEN_ALERTS = "app.seekerbrief.wallet.OPEN_ALERTS";
     private WebView webView;
     private PermissionRequest pendingCameraRequest;
+    /** The alerts bridge only answers the app's own site (read off the UI thread). */
+    private volatile boolean onOwnOrigin = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -153,6 +158,12 @@ public class MainActivity extends Activity {
 
         webView.setWebViewClient(new WebViewClient() {
             @Override
+            public void onPageStarted(WebView view, String url, Bitmap favicon) {
+                super.onPageStarted(view, url, favicon);
+                onOwnOrigin = isOwnUrl(url);
+            }
+
+            @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
                 if (uri == null) return false;
@@ -209,14 +220,51 @@ public class MainActivity extends Activity {
             }
         });
 
+        webView.addJavascriptInterface(new AlertsBridge(this), "SeekerNative");
+
         String initialUrl = resolveStartUrl(getIntent());
         webView.loadUrl(initialUrl);
+    }
+
+    boolean isOnOwnOrigin() {
+        return onOwnOrigin;
+    }
+
+    private boolean isOwnUrl(String url) {
+        if (url == null) return false;
+        Uri u = Uri.parse(url);
+        String scheme = u.getScheme() != null ? u.getScheme().toLowerCase(Locale.US) : "";
+        String host = u.getHost() != null ? u.getHost().toLowerCase(Locale.US) : "";
+        boolean schemeOk = APP_URL.startsWith("https://")
+                ? "https".equals(scheme)
+                : ("http".equals(scheme) || "https".equals(scheme));
+        return schemeOk && (APP_HOST.equalsIgnoreCase(host)
+                || ("localhost".equalsIgnoreCase(APP_HOST)
+                    && ("localhost".equals(host) || "127.0.0.1".equals(host))));
+    }
+
+    /** Tells the web app whether notifications are allowed (after a prompt or a trip to Settings). */
+    void reportNotificationState() {
+        if (webView == null) return;
+        final boolean ok = AlertsStore.notificationsAllowed(this);
+        webView.post(() -> webView.evaluateJavascript(
+                "window.dispatchEvent(new CustomEvent('seeker-notif',{detail:" + ok + "}));", null));
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (onOwnOrigin) reportNotificationState();
     }
 
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
+        if (intent != null && ACTION_OPEN_ALERTS.equals(intent.getAction()) && webView != null && onOwnOrigin) {
+            webView.evaluateJavascript("window.dispatchEvent(new Event('seeker-open-alerts'));", null);
+            return;
+        }
         String target = resolveStartUrl(intent);
         if (webView != null && target != null && !target.isEmpty()) {
             webView.loadUrl(target);
@@ -232,6 +280,9 @@ public class MainActivity extends Activity {
     }
 
     private String resolveStartUrl(Intent intent) {
+        if (intent != null && ACTION_OPEN_ALERTS.equals(intent.getAction())) {
+            return APP_URL + "/?alerts=1";
+        }
         if (intent != null && Intent.ACTION_VIEW.equals(intent.getAction())) {
             Uri data = intent.getData();
             if (data != null && data.getHost() != null
@@ -297,6 +348,10 @@ public class MainActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == AlertsBridge.REQ_NOTIFICATIONS) {
+            reportNotificationState();
+            return;
+        }
         if (requestCode == REQ_CAMERA_PERMISSION && pendingCameraRequest != null) {
             boolean granted = grantResults != null
                     && grantResults.length > 0
@@ -312,10 +367,20 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        if (webView != null && webView.canGoBack()) {
-            webView.goBack();
-        } else {
+        if (webView == null) {
             super.onBackPressed();
+            return;
         }
+        // The page closes its open sheet first (see src/lib/closeOnBack.ts).
+        webView.evaluateJavascript(
+                "(function(){try{return !!(window.__seekerBack&&window.__seekerBack());}catch(e){return false;}})()",
+                value -> {
+                    if ("true".equals(value)) return;
+                    if (webView.canGoBack()) {
+                        webView.goBack();
+                    } else {
+                        super.onBackPressed();
+                    }
+                });
     }
 }

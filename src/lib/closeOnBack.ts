@@ -41,6 +41,18 @@ function onPop() {
   setTimeout(sync, 0);
 }
 
+/**
+ * Asked by the Seeker app on Back before it uses the page history: a sheet
+ * opened without a tap (from a notification) gets a history entry that
+ * Android skips, so the app asks first. Returns true when a sheet closed.
+ */
+function nativeBack(): boolean {
+  const top = stack[stack.length - 1];
+  if (!top) return false;
+  top();
+  return true;
+}
+
 export function useCloseOnBack(onClose: () => void) {
   const ref = useRef(onClose);
   ref.current = onClose;
@@ -48,6 +60,7 @@ export function useCloseOnBack(onClose: () => void) {
   useEffect(() => {
     if (!listening) {
       window.addEventListener("popstate", onPop);
+      (window as Window & { __seekerBack?: () => boolean }).__seekerBack = nativeBack;
       listening = true;
     }
     const close = () => ref.current();

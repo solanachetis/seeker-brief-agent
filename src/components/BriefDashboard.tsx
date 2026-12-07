@@ -33,6 +33,7 @@ import { WalletActions } from "./WalletActions";
 import { RecentActivity } from "./RecentActivity";
 import { StakingCard } from "./StakingCard";
 import { Collectibles } from "./Collectibles";
+import { WeatherAlerts } from "./WeatherAlerts";
 import { useHiddenBalance } from "@/lib/hiddenBalance";
 import { JITOSOL_MINT, POPULAR_TOKENS, SOL_MINT } from "@/lib/walletOps";
 import { SOL_NATIVE_PLACEHOLDER } from "@/lib/coreAssets";
@@ -122,6 +123,7 @@ export function BriefDashboard() {
   const [hideBalance] = useHiddenBalance();
   // "Swap this token" from the audit sheet, handed to the wallet's Swap panel.
   const [swapRequest, setSwapRequest] = useState<{ mint: string; to?: string; n: number } | null>(null);
+  const [askRequest, setAskRequest] = useState<{ q: string; n: number } | null>(null);
 
   // Token Deep-Dive Audit Drawer state
   const [selectedHolding, setSelectedHolding] = useState<WalletHolding | null>(
@@ -312,6 +314,13 @@ export function BriefDashboard() {
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
+            <WeatherAlerts
+              owner={connected && publicKey ? publicKey.toBase58() : null}
+              onAsk={(q) => {
+                setTab("agent");
+                setAskRequest({ q, n: Date.now() });
+              }}
+            />
             {connected && publicKey ? (
               <div className="flex items-center overflow-hidden rounded-full border border-white/25 bg-white/15 backdrop-blur-sm">
                 <button
@@ -590,6 +599,7 @@ export function BriefDashboard() {
                 key={data.snapshot.walletAddress}
                 snapshot={data.snapshot}
                 showApi={showApi}
+                ask={askRequest}
               />
             </div>
 
