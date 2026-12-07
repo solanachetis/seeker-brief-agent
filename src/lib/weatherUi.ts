@@ -151,6 +151,16 @@ export function newsMood(title: string): "sunny" | "cloudy" | "stormy" {
   return "cloudy";
 }
 
+/** Day change in dollars with cents: "-$0.04", "+$135.99", "+$1.25K", "$0.00". */
+export function fmtDayChange(deltaUsd: number): string {
+  if (!Number.isFinite(deltaUsd) || Math.abs(deltaUsd) < 0.005) return "$0.00";
+  const sign = deltaUsd > 0 ? "+" : "-";
+  const a = Math.abs(deltaUsd);
+  if (a < 1000) return `${sign}$${a.toFixed(2)}`;
+  if (a < 1_000_000) return `${sign}$${(a / 1000).toFixed(2)}K`;
+  return `${sign}$${(a / 1_000_000).toFixed(2)}M`;
+}
+
 /** Dollar change of a wallet over 24h, and the token that moved it most. */
 export function walletDayChange(
   holdings: Array<{ symbol: string; valueUsd: number; change24hPct: number | null }>

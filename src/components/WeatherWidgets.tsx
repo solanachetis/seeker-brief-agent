@@ -20,6 +20,7 @@ import type { MorningBrief } from "@/lib/briefAgent";
 import { fmtUsdShort } from "@/lib/answerFormat";
 import {
   fmtAmount,
+  fmtDayChange,
   fmtPriceShort,
   moodFor,
   range24hFor,
@@ -309,9 +310,15 @@ export function AssistantBulletin({
   const moneyLine =
     snapshot.holdings.length === 0
       ? "no priced tokens yet."
-      : `${deltaUsd >= 0 ? "+" : ""}${fmtUsdShort(deltaUsd)} today${
+      : `${fmtDayChange(deltaUsd)} today${
           leader ? `, led by ${leader.symbol} (${fmtPct(leader.changePct)})` : ""
         }.`;
+  // Icon follows the wallet's own day: sun when it rises, cloud or rain when it falls.
+  const walletValue = snapshot.holdings.reduce((s, h) => s + (h.valueUsd > 0 ? h.valueUsd : 0), 0);
+  const base = walletValue - deltaUsd;
+  const dayMood = moodFor(
+    snapshot.holdings.length === 0 || !(base > 0) ? null : (deltaUsd / base) * 100
+  );
   const risky = snapshot.riskHoldingsCount;
   const safetyLine =
     risky === 0
@@ -329,7 +336,7 @@ export function AssistantBulletin({
       </div>
       <ul className="space-y-2.5 text-sm leading-snug text-white/90">
         <li className="flex gap-2.5">
-          <Sun className="mt-0.5 h-4 w-4 shrink-0 text-[#FFE27A]" />
+          <MoodIcon mood={dayMood} className="mt-0.5 h-4 w-4 shrink-0" />
           <span>
             <strong className="font-semibold text-white">{who}:</strong> {moneyLine}
           </span>

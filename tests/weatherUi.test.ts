@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { SOL_NATIVE_PLACEHOLDER as SOL } from "@/lib/coreAssets";
 import {
   fmtAmount,
+  fmtDayChange,
   fmtPrice,
   fmtPriceShort,
   moodFor,
@@ -114,6 +115,14 @@ describe("Wallet day change", () => {
     ]);
     assert.equal(r.deltaUsd.toFixed(2), "5.00");
     assert.deepEqual(r.leader, { symbol: "SOL", changePct: 10 });
+  });
+
+  it("writes the day change with cents and a sign", () => {
+    assert.equal(fmtDayChange(-0.0354), "-$0.04");
+    assert.equal(fmtDayChange(135.987), "+$135.99");
+    assert.equal(fmtDayChange(1250), "+$1.25K");
+    assert.equal(fmtDayChange(-2_400_000), "-$2.40M");
+    assert.equal(fmtDayChange(0.001), "$0.00");
   });
 
   it("never names a falling token as the leader of a rising day", () => {
