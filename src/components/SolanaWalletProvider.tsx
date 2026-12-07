@@ -11,6 +11,7 @@ import {
   SeekerConnectWalletName,
   registerSeekerConnect,
 } from "@solana-mobile/seeker-connect-wallet-standard";
+import { isWalletCancel } from "@/lib/seekerShell";
 
 const SEEKER_REG_KEY = "__seeker_brief_seeker_connect__";
 
@@ -59,7 +60,7 @@ export function SolanaWalletProvider({
   }, []);
 
   const handleWalletError = useCallback((err: Error) => {
-    if (err?.name === "WalletAccountError" && !err?.message) {
+    if (isWalletCancel(err)) {
       return;
     }
     console.warn("[Seeker Brief Wallet]", err?.name, err?.message);

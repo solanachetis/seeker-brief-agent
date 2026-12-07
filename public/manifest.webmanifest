@@ -1,0 +1,25 @@
+{
+  "name": "Seeker Weather",
+  "short_name": "Seeker Weather",
+  "description": "A simple, weather-inspired Solana Seeker wallet with live CoinGecko Swap Guard, SGT & .skr identity, and AI assistant.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0D1333",
+  "theme_color": "#0D1333",
+  "icons": [
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { SolanaWalletProvider } from "@/components/SolanaWalletProvider";
@@ -15,12 +15,26 @@ const jetbrainsMono = JetBrains_Mono({
   display: "swap",
 });
 
+export const viewport: Viewport = {
+  themeColor: "#0D1333",
+};
+
 export const metadata: Metadata = {
   title: "Seeker Weather — Solana Seeker Wallet",
   description:
     "A simple, weather-inspired Solana Seeker wallet with live CoinGecko Pro Swap Guard, SGT & .skr identity, and AI assistant.",
+  manifest: "/manifest.webmanifest",
   icons: {
-    icon: "/icon.svg",
+    icon: [
+      { url: "/icon.svg", type: "image/svg+xml" },
+      { url: "/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: "/icon-512.png",
+  },
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "Seeker Weather",
   },
 };
 
