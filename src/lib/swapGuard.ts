@@ -7,7 +7,7 @@ export type GuardAudit = Pick<TokenAuditResult, "gtScore" | "concentrationVerdic
 };
 
 export interface GuardInput {
-  /** Output token is a verified core asset (SOL, USDC, USDT, JUP). */
+  /** Output token is a verified core asset (SOL, USDC, USDT, JUP, JitoSOL). */
   isCore: boolean;
   /** The CoinGecko audit is still running. */
   loading: boolean;

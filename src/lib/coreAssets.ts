@@ -13,6 +13,9 @@ export const CORE_VERIFIED_MINTS: ReadonlySet<string> = new Set([
   "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", // USDC
   "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB", // USDT
   "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN", // JUP
+  // JitoSOL: liquid staked SOL the app offers for staking; held mostly by
+  // pools and protocols, so its GT Score and top holders mislead like SOL's.
+  "J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn",
 ]);
 
 export function isCoreMint(mint: string): boolean {
