@@ -140,7 +140,7 @@ export function solanaTemperatures(
 }
 
 const STORM_WORDS_RE =
-  /\b(hack(ed|s)?|exploit(ed|s)?|scams?|fraud|crash(es|ed)?|plunges?|plummets?|dumps?|drops?|falls?|fell|slides?|sinks?|sell-?off|selling|loss(es)?|lawsuits?|sued|sues|ban(s|ned)?|warns?|warning|liquidat\w*|outage|halt(s|ed)?|record low|fears?|delays?|delayed|slams?|threats?)\b/i;
+  /\b(hack(ed|s)?|exploit(ed|s)?|scams?|fraud|crash(es|ed)?|plunges?|plummets?|dumps?|drops?|falls?|fell|slides?|sinks?|sell-?off|selling|loss(es)?|lawsuits?|sued|sues|ban(s|ned)?|warns?|warning|liquidat\w*|outage|halt(s|ed)?|record low|fears?|delays?|delayed|slams?|threats?|vulnerab\w*|security (incident|risk|breach|flaw)s?|breach(es|ed)?|outflows?|suspend\w*|incidents?|attack(s|ed)?|drain(s|ed)?|stolen|theft)\b/i;
 const SUN_WORDS_RE =
   /\b(surges?|soars?|jumps?|rall(y|ies)|rises?|rose|climbs?|rebounds?|gains?|record high|all-time high|ath|launch(es|ed)?|partners?(hip)?|approv(es|ed|al)|adopts?|adoption|upgrades?|integrat\w*|growth|grows?|beats?|raises?|funding|financing|completes?)\b/i;
 

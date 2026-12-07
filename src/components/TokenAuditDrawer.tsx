@@ -20,6 +20,7 @@ import type { TokenAuditResult } from "@/lib/tokenAudit";
 import { SOL_NATIVE_PLACEHOLDER } from "@/lib/coreAssets";
 import { fmtUsdShort, shortenAddresses } from "@/lib/answerFormat";
 import { auditSky, fmtAmount } from "@/lib/weatherUi";
+import { CloseOnBack } from "@/lib/closeOnBack";
 
 interface TokenAuditDrawerProps {
   holding: WalletHolding | null;
@@ -92,6 +93,7 @@ export function TokenAuditDrawer({
   // otherwise trap this fixed drawer inside the card.
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70" onClick={onClose}>
+      <CloseOnBack onClose={onClose} />
       <div
         className="flex max-h-[90vh] w-full max-w-lg flex-col rounded-t-[28px] border border-white/10 bg-[#1B1F45] text-white shadow-2xl"
         onClick={(e) => e.stopPropagation()}

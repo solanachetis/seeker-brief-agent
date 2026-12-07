@@ -29,6 +29,10 @@ describe("Weather moods", () => {
     assert.equal(newsMood("Bitcoin Price Rebounds Above $47,000"), "sunny");
     assert.equal(newsMood("Bitcoin Short-Term Holders Continue Selling at a Loss"), "stormy");
     assert.equal(newsMood("Protocol hacked for $12M"), "stormy");
+    assert.equal(newsMood("Critical vulnerability found in a Solana wallet library"), "stormy");
+    assert.equal(newsMood("Security risk sparks $40M outflow from lending protocol"), "stormy");
+    assert.equal(newsMood("Exchange suspends withdrawals after security incident"), "stormy");
+    assert.equal(newsMood("Pool drained, funds stolen"), "stormy");
     assert.equal(newsMood("Goldman Sachs sees S&P 500 earnings below consensus"), "cloudy");
   });
 

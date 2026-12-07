@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Camera, Loader2, X } from "lucide-react";
 import { haptic } from "@/lib/haptics";
+import { useCloseOnBack } from "@/lib/closeOnBack";
 import { parseSolanaQrPayload, type ScannedQr } from "@/lib/qrPayload";
 
 // The QR parsing lives in a pure module (unit-tested); re-exported for existing imports.
@@ -23,6 +24,7 @@ export function QrScannerModal({
   onDetected: (result: ScannedQr) => void | Promise<void>;
   onClose: () => void;
 }) {
+  useCloseOnBack(onClose);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [status, setStatus] = useState<"starting" | "scanning" | "checking" | "error">("starting");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);

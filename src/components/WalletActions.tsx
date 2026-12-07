@@ -30,6 +30,7 @@ import { TokenAuditDrawer } from "./TokenAuditDrawer";
 import { WalletHero, type HeroWeather } from "./WeatherWidgets";
 import { haptic } from "@/lib/haptics";
 import { useHiddenBalance } from "@/lib/hiddenBalance";
+import { useCloseOnBack } from "@/lib/closeOnBack";
 import { computeSwapGuard } from "@/lib/swapGuard";
 import { CORE_VERIFIED_MINTS } from "@/lib/coreAssets";
 import {
@@ -124,6 +125,7 @@ function Modal({
   onClose: () => void;
   children: React.ReactNode;
 }) {
+  useCloseOnBack(onClose);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     const prevOverflow = document.body.style.overflow;
