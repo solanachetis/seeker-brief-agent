@@ -125,12 +125,39 @@ export function pickValidators(
 
 // ---------------------------------------------------------------- fetchers
 
+/**
+ * Total SOL supply, in lamports. From CoinGecko (fast); the RPC's getSupply
+ * can take over 25 s on large providers, so it is only the fallback.
+ */
+async function totalSupplyLamports(): Promise<number> {
+  const key = process.env.COINGECKO_API_KEY?.trim();
+  if (key) {
+    try {
+      const res = await fetch(
+        "https://pro-api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=solana",
+        { headers: { Accept: "application/json", "x-cg-pro-api-key": key }, signal: AbortSignal.timeout(8000) }
+      );
+      if (res.ok) {
+        const [sol] = (await res.json()) as Array<{ total_supply?: number | null }>;
+        if (sol?.total_supply && sol.total_supply > 0) return sol.total_supply * LAMPORTS;
+      }
+    } catch {
+      /* fall back to the RPC */
+    }
+  }
+  const supply = await rpc<{ value: { total: number } }>("getSupply", [{ excludeNonCirculatingAccountsList: true }]);
+  return supply.value.total;
+}
+
 async function rpc<T>(method: string, params: unknown[] = []): Promise<T> {
+  const t0 = Date.now();
   const res = await fetch(getSolanaRpcUrl(), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
-    signal: AbortSignal.timeout(20_000),
+    signal: AbortSignal.timeout(25_000),
+  }).catch((err) => {
+    throw new Error(`${method} after ${Date.now() - t0}ms: ${err instanceof Error ? err.message : err}`);
   });
   if (!res.ok) throw new Error(`${method}: HTTP ${res.status}`);
   const json = (await res.json()) as { result?: T; error?: { message?: string } };
@@ -202,7 +229,7 @@ export async function getValidatorsSnapshot(): Promise<ValidatorsSnapshot> {
   const [voteAccounts, inflation, supply, epochInfo, names, minDelegation] = await Promise.all([
     rpc<{ current: VoteAccountLite[] }>("getVoteAccounts", [{ keepUnstakedDelinquents: false }]),
     rpc<{ validator: number }>("getInflationRate"),
-    rpc<{ value: { total: number } }>("getSupply", [{ excludeNonCirculatingAccountsList: true }]),
+    totalSupplyLamports(),
     rpc<{ epoch: number }>("getEpochInfo"),
     fetchValidatorNames(),
     rpc<{ value: number }>("getStakeMinimumDelegation").catch(() => ({ value: 1_000_000_000 })),
@@ -211,7 +238,7 @@ export async function getValidatorsSnapshot(): Promise<ValidatorsSnapshot> {
   const totalStake = voteAccounts.current.reduce((s, v) => s + v.activatedStake, 0);
   const aprBase = estimateApr({
     validatorInflation: inflation.validator,
-    totalSupplyLamports: supply.value.total,
+    totalSupplyLamports: supply,
     totalActiveStakeLamports: totalStake,
     commissionPct: 0,
   });

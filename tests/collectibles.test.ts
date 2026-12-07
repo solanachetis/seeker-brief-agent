@@ -34,6 +34,17 @@ describe("Collectibles", () => {
     assert.equal(isLikelySpam({ name: "Voucher", description: "Go to jup-reward.xyz", collection: null, compressed: false }), true);
     assert.equal(isLikelySpam({ name: "Ticket", description: null, collection: null, compressed: true }), true);
     assert.equal(isLikelySpam({ name: "Saga Genesis", description: "Visit solanamobile.com", collection: "Saga", compressed: false }), false);
-    assert.equal(isLikelySpam({ name: "Drip #7", description: null, collection: "DRiP", compressed: true }), false);
+    assert.equal(isLikelySpam({ name: "Punk #5294", description: null, collection: "BananaZone", compressed: true }), true);
+    assert.equal(isLikelySpam({ name: "NOMADZ Suitcase", description: null, collection: null, compressed: false }), false);
+  });
+
+  it("unmasks names split with invisible characters", () => {
+    const c = toCollectible({
+      id: "FAKEJUP111111111111111111111111111111111111",
+      content: { metadata: { name: "J\u200bU\u200bP" } },
+      grouping: [{ group_key: "collection", collection_metadata: { name: "J\u200bU\u200bP" } }],
+    });
+    assert.equal(c?.name, "JUP");
+    assert.equal(c?.spam, true);
   });
 });

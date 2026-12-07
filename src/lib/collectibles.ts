@@ -38,6 +38,9 @@ const FUNGIBLE = new Set(["FungibleToken", "FungibleAsset"]);
 const SPAM_RE =
   /(https?:\/\/|www\.|\b[a-z0-9-]+\.(com|io|xyz|app|net|org|fun|site|online|top|pro|gg|me|cc|vip|lol)\b|\bclaim|\bairdrop|\breward|\bvoucher|\bgiveaway|\bvisit\b|\bredeem|\bfree\b|\$\s?\d|\d+\s?(sol|usdc)\b|✅|🎁)/i;
 
+// Invisible characters split words ("J\u200bU\u200bP") to fake a brand and dodge filters.
+const INVISIBLE_RE = /[\u00AD\u200B-\u200F\u2060-\u2064\uFEFF]/g;
+
 function httpsOnly(raw: unknown): string | null {
   if (typeof raw !== "string") return null;
   try {
@@ -50,17 +53,21 @@ function httpsOnly(raw: unknown): string | null {
 
 function clip(s: unknown, max: number): string | null {
   if (typeof s !== "string") return null;
-  const t = s.replace(/\s+/g, " ").trim();
+  const t = s.replace(INVISIBLE_RE, "").replace(/\s+/g, " ").trim();
   return t ? t.slice(0, max) : null;
 }
 
-/** Likely an unsolicited scam NFT: no verified collection and bait in its text, or a bare compressed drop. */
+/**
+ * Likely an unsolicited airdrop: bait in its name (or in its text when it has
+ * no collection), or a compressed NFT. Compressed NFTs cost almost nothing to
+ * mint, so mass airdrops use them, and the sender can create its own
+ * "verified" collection, so a collection proves nothing there.
+ */
 export function isLikelySpam(a: { name: string; description: string | null; collection: string | null; compressed: boolean }): boolean {
   if (SPAM_RE.test(a.name)) return true;
   // Real collections often link their site in the description: only judge it without one.
   if (!a.collection && SPAM_RE.test(a.description ?? "")) return true;
-  // Compressed NFTs cost almost nothing to mint, so mass airdrops use them.
-  return a.compressed && !a.collection;
+  return a.compressed;
 }
 
 export function toCollectible(item: DasAsset): Collectible | null {
@@ -70,6 +77,8 @@ export function toCollectible(item: DasAsset): Collectible | null {
   // Prefer the RPC's image CDN: one known host, resized, no SVG scripts.
   const image = httpsOnly(file?.cdn_uri) ?? httpsOnly(item.content?.links?.image) ?? httpsOnly(file?.uri);
   const group = item.grouping?.find((g) => g.group_key === "collection");
+  const disguised = INVISIBLE_RE.test(`${meta.name ?? ""}${group?.collection_metadata?.name ?? ""}`);
+  INVISIBLE_RE.lastIndex = 0;
   const collection = clip(group?.collection_metadata?.name, 60);
   const name = clip(meta.name, 60) ?? collection ?? `${item.id.slice(0, 4)}…${item.id.slice(-4)}`;
   const description = clip(meta.description, 400);
@@ -82,7 +91,7 @@ export function toCollectible(item: DasAsset): Collectible | null {
     description,
     compressed,
     kind: item.interface ?? "NFT",
-    spam: isLikelySpam({ name, description, collection, compressed }),
+    spam: disguised || isLikelySpam({ name, description, collection, compressed }),
   };
 }
 

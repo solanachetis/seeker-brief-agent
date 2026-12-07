@@ -61,7 +61,7 @@ function DetailSheet({ c, onClose }: { c: Collectible; onClose: () => void }) {
           <div className="flex gap-3 rounded-2xl border border-[#F59E0B]/40 bg-[#F59E0B]/10 p-3.5 text-sm text-white/90">
             <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-[#F59E0B]" />
             <p>
-              Likely a scam airdrop: someone sent it to you unasked. Do not visit sites it mentions and never
+              Sent to you unasked. Many airdrops like this are scams: do not visit sites it mentions and never
               sign anything it asks for. You can simply ignore it.
             </p>
           </div>
@@ -160,7 +160,7 @@ export function Collectibles({ owner, refreshKey }: { owner: string; refreshKey:
             className="mt-3 flex items-center gap-1.5 text-[11px] text-white/70"
           >
             <ShieldAlert className="h-3.5 w-3.5 text-[#F59E0B]" />
-            {spam.length} scam {spam.length === 1 ? "airdrop" : "airdrops"} hidden
+            {spam.length} unasked {spam.length === 1 ? "airdrop" : "airdrops"} hidden
           </button>
         )}
       </div>
@@ -171,7 +171,7 @@ export function Collectibles({ owner, refreshKey }: { owner: string; refreshKey:
           subtitle={
             all === "real"
               ? `${real.length} NFTs in your wallet`
-              : "Sent to you unasked. Never follow their links."
+              : "Sent to you unasked, often scams. Never follow their links."
           }
           onClose={() => setAll(null)}
         >
