@@ -149,18 +149,31 @@ export function BriefDashboard() {
     setError(null);
     setSelectedHolding(null);
     setAuditResult(null);
-    try {
-      const res = await fetch("/api/brief", {
+    const ask = (quick: boolean) =>
+      fetch("/api/brief", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ wallet: w }),
+        body: JSON.stringify({ wallet: w, quick }),
       });
+    try {
+      // The wallet shows at once with the instant brief; the AI brief follows.
+      const res = await ask(true);
       const json = (await res.json()) as BriefResponse & { error?: string };
       if (seq !== briefSeqRef.current) return;
       if (!res.ok) {
         throw new Error(json.error || `HTTP ${res.status}`);
       }
       setData(json);
+      setLoading(false);
+      void ask(false)
+        .then(async (r) => (r.ok ? ((await r.json()) as BriefResponse) : null))
+        .then((full) => {
+          if (!full || seq !== briefSeqRef.current) return;
+          setData((prev) =>
+            prev && prev.snapshot.walletAddress === full.snapshot.walletAddress ? { ...prev, brief: full.brief } : prev
+          );
+        })
+        .catch(() => {});
     } catch (err) {
       if (seq !== briefSeqRef.current) return;
       setError(err instanceof Error ? err.message : String(err));
@@ -503,7 +516,7 @@ export function BriefDashboard() {
             <div hidden={tab !== "news"}>
               <div className="mb-4 flex items-center justify-between gap-3">
                 <h1 className="text-2xl font-semibold tracking-tight text-white">
-                  Bulletin Solana
+                  Solana Bulletin
                 </h1>
                 <a
                   href="https://www.coingecko.com/en/api"

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { resolveSolanaInput, verifySeekerIdentity } from "@/lib/solanaIdentity";
 import { gatherMarketSnapshot } from "@/lib/coingecko";
-import { generateMorningBrief } from "@/lib/briefAgent";
+import { buildDeterministicBrief, generateMorningBrief } from "@/lib/briefAgent";
 import {
   BadRequestError,
   PayloadTooLargeError,
@@ -18,7 +18,7 @@ export async function POST(request: NextRequest) {
   }
 
   const ip = getClientIp(request.headers);
-  const rl = checkRateLimit(`brief:${ip}`, 15, 60_000);
+  const rl = checkRateLimit(`brief:${ip}`, 30, 60_000);
   if (!rl.allowed) {
     return NextResponse.json(
       { error: "Too many brief requests. Please wait a moment." },
@@ -27,7 +27,7 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const body = await readSafeJsonBody<{ wallet?: string }>(request, 4_096);
+    const body = await readSafeJsonBody<{ wallet?: string; quick?: boolean }>(request, 4_096);
     const rawWallet = typeof body.wallet === "string" ? body.wallet.trim() : "";
     if (!rawWallet || rawWallet.length > 120) {
       return NextResponse.json(
@@ -47,7 +47,11 @@ export async function POST(request: NextRequest) {
       hasSgt: seekerProfile.hasSgt,
       sgtMint: seekerProfile.sgtMint,
     };
-    const brief = await generateMorningBrief(identity, snapshot);
+    // quick: the app shows the wallet at once with the instant brief, then
+    // asks again for the AI brief (Gemini takes ~6 s) and swaps it in.
+    const brief = body.quick === true
+      ? buildDeterministicBrief(identity, snapshot)
+      : await generateMorningBrief(identity, snapshot);
 
     return NextResponse.json(
       { identity, snapshot, brief },

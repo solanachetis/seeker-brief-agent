@@ -92,3 +92,12 @@ describe("Weather alerts", () => {
     assert.equal(isWorthTelling("0.01 SOL"), true);
   });
 });
+
+import { sentenceCase } from "@/lib/briefAgent";
+describe("AI brief text", () => {
+  it("turns Title Case into sentence case and keeps names", () => {
+    assert.equal(sentenceCase("Sharp Declines Across Solana Trending Pools"), "Sharp declines across Solana trending pools");
+    assert.equal(sentenceCase("Portfolio Anchored in SOL at $4.57 with Strong Health"), "Portfolio anchored in SOL at $4.57 with strong health");
+    assert.equal(sentenceCase("SOL is down 6% today"), "SOL is down 6% today");
+  });
+});

@@ -31,7 +31,7 @@ function fmtPct(v: number | null): string {
   return `${v >= 0 ? "+" : ""}${v.toFixed(2)}%`;
 }
 
-function buildDeterministicBrief(
+export function buildDeterministicBrief(
   identity: ResolvedIdentity,
   snapshot: MarketSnapshot
 ): MorningBrief {
@@ -145,6 +145,27 @@ function buildDeterministicBrief(
   };
 }
 
+/**
+ * "Sharp Declines Across Solana Trending Pools" → "Sharp declines across Solana
+ * trending pools". Only rewrites text in Title Case; keeps names (SOL, Solana,
+ * Seeker, CoinGecko) and anything with a digit or inner capital.
+ */
+export function sentenceCase(text: string): string {
+  const words = text.split(" ");
+  // Title Case leaves short words (in, at, of) alone, so judge the longer ones.
+  const long = words.filter((w) => /^[A-Za-z]{4,}/.test(w));
+  const capped = long.filter((w) => /^[A-Z]/.test(w));
+  if (long.length < 3 || capped.length / long.length < 0.75) return text;
+  const KEEP = /^(Solana|Seeker|CoinGecko|Jupiter|Orca|Raydium|Bitcoin|Ethereum|Phantom|Solflare|Swap Guard)$/;
+  return words
+    .map((w, i) => {
+      if (i === 0 || !/^[A-Z][a-z]+[,.:;!?)]*$/.test(w)) return w;
+      const bare = w.replace(/[^A-Za-z]/g, "");
+      return KEEP.test(bare) ? w : w.charAt(0).toLowerCase() + w.slice(1);
+    })
+    .join(" ");
+}
+
 export async function generateMorningBrief(
   identity: ResolvedIdentity,
   snapshot: MarketSnapshot
@@ -208,6 +229,7 @@ STRICT RULES:
 - Format USD amounts with thousands separators and at most 2 decimals (e.g. $154,750.51), shorten millions and billions ($4.35M, $16.06B), and percentages with at most 2 decimals (e.g. -12.36%).
 - Do not give financial advice.
 - Keep it crisp and useful for a Solana Seeker user.
+- Write the headline and every title in sentence case (only the first word and names capitalized), never Title Case.
 - Return valid JSON with keys: "headline" (string, <= 110 chars), "summary" (string, 2-3 sentences), "signals" (array of 3 objects with keys: "id", "severity" ("info"|"opportunity"|"warning"), "title", "body", "citationLabel", "citationEndpoint").
 - For "citationEndpoint", ONLY use real CoinGecko API paths from this list: "/onchain/wallets/${identity.address}/balances?networks=solana", "/onchain/wallets/${identity.address}/pnl?networks=solana", "/news?page=1", "/insights?page=1", "/onchain/networks/solana/trending_pools?include=base_token".
 
@@ -280,7 +302,7 @@ ${JSON.stringify(compactContext)}`;
       return {
         ...fallback,
         engine: candidate.label,
-        headline: compactBigUsd(parsed.headline),
+        headline: sentenceCase(compactBigUsd(parsed.headline)),
         summary: compactBigUsd(parsed.summary),
         signals: parsed.signals.slice(0, 4).map((s, idx) => ({
           id: s.id || `sig-${idx}`,
@@ -288,7 +310,7 @@ ${JSON.stringify(compactContext)}`;
             s.severity === "opportunity" || s.severity === "warning"
               ? s.severity
               : "info",
-          title: compactBigUsd(String(s.title || "")),
+          title: sentenceCase(compactBigUsd(String(s.title || ""))),
           body: compactBigUsd(String(s.body || "")),
           citationLabel: String(s.citationLabel || "CoinGecko API"),
           citationEndpoint: String(s.citationEndpoint || "/onchain/wallets"),

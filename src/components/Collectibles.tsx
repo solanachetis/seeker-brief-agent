@@ -7,6 +7,9 @@ import type { Collectible } from "@/lib/collectibles";
 
 const PREVIEW = 6;
 
+/** Last list per wallet: shown at once on the next visit while a fresh one loads (DAS takes 3-6 s). */
+const lastByOwner = new Map<string, Collectible[]>();
+
 function nftUrl(id: string) {
   return `https://solscan.io/token/${id}`;
 }
@@ -105,7 +108,7 @@ function DetailSheet({ c, onClose }: { c: Collectible; onClose: () => void }) {
 }
 
 export function Collectibles({ owner, refreshKey }: { owner: string; refreshKey: unknown }) {
-  const [items, setItems] = useState<Collectible[] | null>(null);
+  const [items, setItems] = useState<Collectible[] | null>(() => lastByOwner.get(owner) ?? null);
   const [failed, setFailed] = useState(false);
   const [open, setOpen] = useState<Collectible | null>(null);
   const [all, setAll] = useState<"real" | "spam" | null>(null);
@@ -113,13 +116,18 @@ export function Collectibles({ owner, refreshKey }: { owner: string; refreshKey:
   useEffect(() => {
     let alive = true;
     setFailed(false);
+    setItems(lastByOwner.get(owner) ?? null);
     fetch(`/api/collectibles?owner=${encodeURIComponent(owner)}`)
       .then(async (r) => {
         if (!r.ok) throw new Error(String(r.status));
         return (await r.json()) as { items: Collectible[] };
       })
-      .then((d) => alive && setItems(d.items))
-      .catch(() => alive && setFailed(true));
+      .then((d) => {
+        lastByOwner.set(owner, d.items);
+        if (alive) setItems(d.items);
+      })
+      // Keep showing the last list if a refresh fails.
+      .catch(() => alive && !lastByOwner.has(owner) && setFailed(true));
     return () => {
       alive = false;
     };
