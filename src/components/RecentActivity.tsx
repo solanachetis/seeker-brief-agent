@@ -13,7 +13,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { Modal } from "./WalletActions";
-import { describeActivity, type ActivityItem, type ActivityTx } from "@/lib/activity";
+import { describeActivity, withTokenNames, type ActivityItem, type ActivityTx } from "@/lib/activity";
 import { explorerTxUrl } from "@/lib/walletOps";
 import { timeAgo } from "@/lib/weatherUi";
 
@@ -61,10 +61,10 @@ async function loadActivity(
       connection.getParsedTransaction(s.signature, { maxSupportedTransactionVersion: 0 }).catch(() => null)
     )
   );
+  const parsed = txs.map((t, i) => (t ? toActivityTx(sigs[i].signature, t) : null));
+  const named = await withTokenNames(parsed, symbolOf);
   const items: ActivityItem[] = [];
-  txs.forEach((t, i) => {
-    if (t) items.push(describeActivity(toActivityTx(sigs[i].signature, t), owner, symbolOf));
-  });
+  for (const tx of parsed) if (tx) items.push(describeActivity(tx, owner, named));
   return { items, last: sigs.at(-1)?.signature ?? null, more: sigs.length === limit };
 }
 

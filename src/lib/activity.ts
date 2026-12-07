@@ -174,3 +174,43 @@ export function describeActivity(
     positive: false,
   };
 }
+
+/** Names learned from token metadata, kept for the whole visit. */
+const knownNames = new Map<string, string>();
+
+type NamesFetch = (mints: string[]) => Promise<Record<string, string>>;
+
+const fetchNames: NamesFetch = async (mints) => {
+  const res = await fetch(`/api/token-names?mints=${encodeURIComponent(mints.join(","))}`);
+  if (!res.ok) return {};
+  const { symbols } = (await res.json()) as { symbols?: Record<string, string> };
+  return symbols ?? {};
+};
+
+/**
+ * Tokens the price feed does not know would show as "FH5j…". Their symbols are
+ * looked up once (Jupiter, then on-chain metadata) before the lines are
+ * written; if that fails, the short form stays.
+ */
+export async function withTokenNames(
+  txs: (ActivityTx | null)[],
+  symbolOf: (mint: string) => string,
+  load: NamesFetch = fetchNames
+): Promise<(mint: string) => string> {
+  const lookup = (mint: string) => knownNames.get(mint) ?? symbolOf(mint);
+  const missing = new Set<string>();
+  for (const tx of txs) {
+    for (const b of [...(tx?.preTokenBalances ?? []), ...(tx?.postTokenBalances ?? [])]) {
+      if (lookup(b.mint).endsWith("…")) missing.add(b.mint);
+    }
+  }
+  if (missing.size > 0) {
+    try {
+      const symbols = await load([...missing].slice(0, 50));
+      for (const [mint, sym] of Object.entries(symbols)) knownNames.set(mint, sym);
+    } catch {
+      // keep the short form
+    }
+  }
+  return lookup;
+}

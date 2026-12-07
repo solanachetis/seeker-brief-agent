@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { describeActivity, WSOL_MINT, type ActivityTx } from "@/lib/activity";
+import { describeActivity, withTokenNames, WSOL_MINT, type ActivityTx } from "@/lib/activity";
 import { auditSky } from "@/lib/weatherUi";
 
 const ME = "MeWa11et1111111111111111111111111111111111";
@@ -111,5 +111,37 @@ describe("Audit sky", () => {
   it("shows clouds for moderate concentration or a low score", () => {
     assert.equal(auditSky({ ...base, concentrationVerdict: "moderate" }).tone, "clouds");
     assert.equal(auditSky({ ...base, gtScore: 30, concentrationVerdict: "healthy" }).tone, "clouds");
+  });
+});
+
+describe("Token names in activity", () => {
+  const GRASS = "Grass7B4RdKfBCjTKgSqnXkqjwiGvQyFbuSCUJr3XXjs";
+  const FAKE = "GcWRWosocdUrJQ88RW3wTGC5y5EXqNxFUmCPe1LktprZ";
+  const short = (m: string) => (m === USDC ? "USDC" : `${m.slice(0, 4)}…`);
+  const t = tx({
+    postTokenBalances: [
+      { accountIndex: 2, mint: GRASS, owner: ME, uiAmount: 5 },
+      { accountIndex: 3, mint: FAKE, owner: ME, uiAmount: 1 },
+      { accountIndex: 4, mint: USDC, owner: ME, uiAmount: 1 },
+    ],
+  });
+
+  it("asks only for unknown mints and uses the names it gets", async () => {
+    let asked: string[] = [];
+    const named = await withTokenNames([t, null], short, async (m) => {
+      asked = m;
+      return { [GRASS]: "GRASS" };
+    });
+    assert.deepEqual(asked.sort(), [FAKE, GRASS].sort());
+    assert.equal(named(GRASS), "GRASS");
+    assert.equal(named(FAKE), "GcWR…");
+    assert.equal(named(USDC), "USDC");
+  });
+
+  it("keeps the short form when the lookup fails", async () => {
+    const named = await withTokenNames([t], short, async () => {
+      throw new Error("down");
+    });
+    assert.equal(named(FAKE), "GcWR…");
   });
 });
