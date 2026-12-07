@@ -31,6 +31,7 @@ import { TokenAuditDrawer } from "./TokenAuditDrawer";
 import { AgentChatPanel } from "./AgentChatPanel";
 import { WalletActions } from "./WalletActions";
 import { RecentActivity } from "./RecentActivity";
+import { useHiddenBalance } from "@/lib/hiddenBalance";
 import { POPULAR_TOKENS, SOL_MINT } from "@/lib/walletOps";
 import { SOL_NATIVE_PLACEHOLDER } from "@/lib/coreAssets";
 import { SolanaWeather, skyForSnapshot } from "./SolanaWeather";
@@ -116,6 +117,7 @@ export function BriefDashboard() {
   const [error, setError] = useState<string | null>(null);
   const [data, setData] = useState<BriefResponse | null>(null);
   const [copied, setCopied] = useState(false);
+  const [hideBalance] = useHiddenBalance();
   // "Swap this token" from the audit sheet, handed to the wallet's Swap panel.
   const [swapRequest, setSwapRequest] = useState<{ mint: string; n: number } | null>(null);
 
@@ -619,6 +621,7 @@ export function BriefDashboard() {
 
                 {/* Phones: weather-app style forecast rows (24h range per token) */}
                 <TokenForecastList
+                  masked={isOwnWallet && hideBalance}
                   holdings={data.snapshot.holdings}
                   solCurve={data.snapshot.solSparkline24h ?? []}
                   onSelect={(h) => void handleAuditToken(h)}

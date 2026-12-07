@@ -103,7 +103,9 @@ export function TokenAuditDrawer({
         <div className="flex items-start justify-between gap-3 px-5 pb-2 pt-3">
           <div className="min-w-0">
             <h2 className="truncate text-xl font-semibold text-white">
-              {audit?.name && audit.name !== holding.symbol
+              {isNativeSol
+                ? "Solana (SOL)"
+                : audit?.name && audit.name !== holding.symbol
                 ? `${audit.name} (${holding.symbol})`
                 : holding.name && holding.name !== holding.symbol
                   ? `${holding.name} (${holding.symbol})`

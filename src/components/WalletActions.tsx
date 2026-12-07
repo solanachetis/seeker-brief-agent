@@ -29,6 +29,7 @@ import { BASE58_ADDRESS_RE, QrScannerModal, type ScannedQr } from "./QrScannerMo
 import { TokenAuditDrawer } from "./TokenAuditDrawer";
 import { WalletHero, type HeroWeather } from "./WeatherWidgets";
 import { haptic } from "@/lib/haptics";
+import { useHiddenBalance } from "@/lib/hiddenBalance";
 import { computeSwapGuard } from "@/lib/swapGuard";
 import { CORE_VERIFIED_MINTS } from "@/lib/coreAssets";
 import {
@@ -1003,25 +1004,7 @@ export function WalletActions({
   const [prefillSwapMint, setPrefillSwapMint] = useState<string | null>(null);
   const [swapFromMint, setSwapFromMint] = useState<string | null>(null);
   const [addrCopied, setAddrCopied] = useState(false);
-  // Hidden balance is remembered on this phone only.
-  const [hideBalance, setHideBalance] = useState(false);
-  useEffect(() => {
-    try {
-      setHideBalance(localStorage.getItem("sw.hideBalance") === "1");
-    } catch {
-      /* private mode: keep it visible */
-    }
-  }, []);
-  const toggleHide = useCallback(() => {
-    setHideBalance((v) => {
-      try {
-        localStorage.setItem("sw.hideBalance", v ? "0" : "1");
-      } catch {
-        /* ignore */
-      }
-      return !v;
-    });
-  }, []);
+  const [hideBalance, toggleHide] = useHiddenBalance();
   // Token mint opened from a QR scan, with its live CoinGecko audit.
   const [scannedMint, setScannedMint] = useState<string | null>(null);
   const [scanAudit, setScanAudit] = useState<TokenAuditResult | null>(null);

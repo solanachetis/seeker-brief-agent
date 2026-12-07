@@ -256,10 +256,13 @@ export function TokenForecastList({
   holdings,
   solCurve,
   onSelect,
+  masked = false,
 }: {
   holdings: WalletHolding[];
   solCurve: number[];
   onSelect: (h: WalletHolding) => void;
+  /** "Hide balance" is on: no amounts, no dollar values. */
+  masked?: boolean;
 }) {
   return (
     <ul className="divide-y divide-white/15 md:hidden">
@@ -281,7 +284,7 @@ export function TokenForecastList({
                   )}
                 </div>
                 <div className="truncate font-mono-num text-[10px] text-white/70">
-                  {fmtAmount(h.balance)}
+                  {masked ? "•••" : fmtAmount(h.balance)}
                 </div>
               </div>
 
@@ -296,7 +299,7 @@ export function TokenForecastList({
               </div>
 
               <div className="w-[62px] shrink-0 text-right">
-                <div className="font-mono-num text-sm text-white">{fmtUsdShort(h.valueUsd)}</div>
+                <div className="font-mono-num text-sm text-white">{masked ? "••••" : fmtUsdShort(h.valueUsd)}</div>
                 <div
                   className={`font-mono-num text-[11px] ${
                     h.change24hPct === null ? "text-white/50" : up ? "text-[#FFE27A]" : "text-[#FCA5A5]"
