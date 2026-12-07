@@ -9,7 +9,9 @@ import {
   ArrowLeftRight,
   ArrowUpRight,
   Loader2,
+  ShoppingBag,
   Sprout,
+  Tag,
   type LucideIcon,
 } from "lucide-react";
 import { Modal } from "./WalletActions";
@@ -19,6 +21,8 @@ import { timeAgo } from "@/lib/weatherUi";
 
 const ICONS: Record<ActivityItem["kind"], LucideIcon> = {
   swap: ArrowLeftRight,
+  buy: ShoppingBag,
+  sell: Tag,
   received: ArrowDownToLine,
   sent: ArrowUpRight,
   stake: Sprout,
@@ -33,6 +37,7 @@ function toActivityTx(signature: string, t: ParsedTransactionWithMeta): Activity
       mint: b.mint,
       owner: b.owner,
       uiAmount: b.uiTokenAmount.uiAmount,
+      decimals: b.uiTokenAmount.decimals,
     }));
   return {
     signature,

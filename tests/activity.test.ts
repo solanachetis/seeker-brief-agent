@@ -145,3 +145,51 @@ describe("Token names in activity", () => {
     assert.equal(named(FAKE), "GcWR…");
   });
 });
+
+describe("NFT purchases", () => {
+  const NFT = "FH5jvGCCHn4MmEFVjhdvrTXGXi3vKSKWArPeKkMEEt3";
+  const names = (m: string) => (m === WSOL_MINT ? "SOL" : m === NFT ? "DealSeeker" : "???");
+
+  it("calls paying SOL for one NFT a purchase", () => {
+    const a = describeActivity(
+      tx({
+        preBalances: [1_000_000_000, 0],
+        postBalances: [950_000_000, 50_000_000 - 5000],
+        postTokenBalances: [{ accountIndex: 2, mint: NFT, owner: ME, uiAmount: 1, decimals: 0 }],
+      }),
+      ME,
+      names
+    );
+    assert.equal(a.kind, "buy");
+    assert.equal(a.title, "Bought DealSeeker");
+    assert.equal(a.amount, "-0.05 SOL");
+  });
+
+  it("calls getting SOL for one NFT a sale", () => {
+    const a = describeActivity(
+      tx({
+        preBalances: [1_000_000_000, 0],
+        postBalances: [1_200_000_000, 0],
+        preTokenBalances: [{ accountIndex: 2, mint: NFT, owner: ME, uiAmount: 1, decimals: 0 }],
+        postTokenBalances: [{ accountIndex: 2, mint: NFT, owner: ME, uiAmount: 0, decimals: 0 }],
+      }),
+      ME,
+      names
+    );
+    assert.equal(a.kind, "sell");
+    assert.equal(a.title, "Sold DealSeeker");
+  });
+
+  it("keeps a swap when the token has decimals", () => {
+    const a = describeActivity(
+      tx({
+        preBalances: [1_000_000_000, 0],
+        postBalances: [950_000_000, 0],
+        postTokenBalances: [{ accountIndex: 2, mint: NFT, owner: ME, uiAmount: 1, decimals: 6 }],
+      }),
+      ME,
+      names
+    );
+    assert.equal(a.kind, "swap");
+  });
+});

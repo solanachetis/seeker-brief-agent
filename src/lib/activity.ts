@@ -11,6 +11,8 @@ export interface TokenBalanceLite {
   mint: string;
   owner?: string;
   uiAmount: number | null;
+  /** 0 for NFTs; absent when unknown. */
+  decimals?: number;
 }
 
 /** The few fields of a parsed transaction this module reads. */
@@ -28,7 +30,7 @@ export interface ActivityTx {
 
 export interface ActivityItem {
   signature: string;
-  kind: "swap" | "received" | "sent" | "stake" | "other";
+  kind: "swap" | "buy" | "sell" | "received" | "sent" | "stake" | "other";
   title: string;
   /** "+0.5 SOL", "-25 USDC", "" when nothing moved but the fee. */
   amount: string;
@@ -93,6 +95,13 @@ function counterparty(tx: ActivityTx, owner: string, mint: string, ownerGot: boo
   return best ? (best as { who: string }).who : null;
 }
 
+/** A mint with 0 decimals moved by exactly one: an NFT (or an app/collectible token). */
+function isSingleNft(tx: ActivityTx, mint: string, d: number): boolean {
+  if (mint === WSOL_MINT || Math.abs(Math.abs(d) - 1) > DUST) return false;
+  const b = [...tx.postTokenBalances, ...tx.preTokenBalances].find((x) => x.mint === mint);
+  return b?.decimals === 0;
+}
+
 const STAKE_PROGRAM = "Stake11111111111111111111111111111111111111";
 
 export function describeActivity(
@@ -136,6 +145,25 @@ export function describeActivity(
   if (!tx.failed && ins.length > 0 && outs.length > 0) {
     const i = ins[0];
     const o = outs[0];
+    // Paying for one NFT is a purchase, not a swap; the line shows the price.
+    if (isSingleNft(tx, i.mint, i.d) && !isSingleNft(tx, o.mint, o.d)) {
+      return {
+        ...base,
+        kind: "buy",
+        title: `Bought ${symbolOf(i.mint)}`,
+        amount: `-${fmtActivityAmount(o.d)} ${symbolOf(o.mint)}`,
+        positive: false,
+      };
+    }
+    if (isSingleNft(tx, o.mint, o.d) && !isSingleNft(tx, i.mint, i.d)) {
+      return {
+        ...base,
+        kind: "sell",
+        title: `Sold ${symbolOf(o.mint)}`,
+        amount: `+${fmtActivityAmount(i.d)} ${symbolOf(i.mint)}`,
+        positive: true,
+      };
+    }
     return {
       ...base,
       kind: "swap",
